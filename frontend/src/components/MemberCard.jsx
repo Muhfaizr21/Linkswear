@@ -67,7 +67,7 @@ const MemberCard = ({ user, profile, size = 'small' }) => {
           {/* Top-Left: Linkswear Logo Badge */}
           <div className="bg-transparent flex items-center justify-center">
             <img 
-              src="/linkswear.webp" 
+              src="/linkswear.png" 
               alt="Linkswear" 
               className="w-auto object-contain"
               style={{

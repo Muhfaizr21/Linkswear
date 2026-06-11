@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { API_BASE, fetchJson } from '../../lib/api';
 
-export default function SkinPreTest() {
+export default function StylePreTest() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -27,7 +27,7 @@ export default function SkinPreTest() {
     if (!form.skin_problem) return toast.error('Ceritakan masalah kulitmu sebentar ya ✨');
     setLoading(true);
     try {
-      const res = await fetchJson(`${API_BASE}/api/skin/pretest`, {
+      const res = await fetchJson(`${API_BASE}/api/style/pretest`, {
         method: 'POST',
         body: JSON.stringify(form)
       });
@@ -107,7 +107,7 @@ export default function SkinPreTest() {
     }
   };
 
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(window.location.origin + '/affiliate/skin/journey?token=' + barcodeToken)}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(window.location.origin + '/affiliate/style/journey?token=' + barcodeToken)}`;
 
   return (
     <div style={STYLES.container}>
@@ -259,7 +259,7 @@ export default function SkinPreTest() {
 
              <button 
                style={STYLES.button} 
-               onClick={() => navigate('/affiliate/skin/journey')}
+               onClick={() => navigate('/affiliate/style/journey')}
                className="hover:scale-[1.02] active:scale-[0.98]"
              >
                BUKA DASHBOARD

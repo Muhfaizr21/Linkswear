@@ -59,7 +59,7 @@ export default function BlogDetailPage() {
       "name": "Linkswear",
       "logo": {
         "@type": "ImageObject",
-        "url": `${window.location.origin}/linkswear.webp`
+        "url": `${window.location.origin}/linkswear.png`
       }
     },
     "datePublished": blog.created_at,

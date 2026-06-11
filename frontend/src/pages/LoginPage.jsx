@@ -97,7 +97,7 @@ export default function LoginPage() {
           {/* Middle Row - Slogan & Logo */}
           <div className="relative z-10 my-10 lg:my-auto">
             <div className="mb-8">
-              <img src="/linkswear.webp" alt="Linkswear" className="h-12 w-auto object-contain" />
+              <img src="/linkswear.png" alt="Linkswear" className="h-12 w-auto object-contain" />
             </div>
 
             <div className="space-y-4">

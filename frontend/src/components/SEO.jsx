@@ -10,7 +10,7 @@ const SEO = ({
   description, 
   name = "Linkswear", 
   type = "website", 
-  image = "/linkswear.webp", 
+  image = "/linkswear.png", 
   url = window.location.href,
   schema = null,
   noindex = false

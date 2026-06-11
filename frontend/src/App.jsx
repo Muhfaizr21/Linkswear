@@ -108,14 +108,9 @@ import AdminRBAC from './pages/admin/RBAC';
 import AdminRestock from './pages/admin/RestockModeration';
 import MerchantStock from './pages/admin/MerchantStock';
 import WishlistStats from './pages/admin/WishlistStats';
-import SkinPreTest from './pages/affiliate/SkinPreTest';
 import AdminMediaLibrary from './pages/admin/Media';
-import StyleJourney from './pages/affiliate/StyleJourney';
 
-import StyleJourneyAdmin from './pages/admin/StyleJourneyAdmin';
 import PusatInventory from './pages/admin/PusatInventory';
-import StyleCommunity from './pages/StyleCommunity';
-import StyleCommunityAdmin from './pages/admin/StyleCommunityAdmin';
 import MembershipTiers from './pages/admin/MembershipTiers';
 import AdminReviews from './pages/admin/AdminReviews';
 import CommissionPresets from './pages/admin/CommissionPresets';
@@ -353,8 +348,7 @@ function AppContent() {
 
           {/* Linkswear Skin Journey */}
           {/* [Redirects for Legacy Skin Paths] */}
-          <Route path="/skin/pretest" element={<Navigate to="/affiliate/skin/pretest" replace />} />
-          <Route path="/skin/journey" element={<Navigate to="/affiliate/skin/journey" replace />} />
+
 
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
@@ -399,8 +393,7 @@ function AppContent() {
              <Route path="promo" element={<AdminPromo />} />
              <Route path="promo/new" element={<PromoEditor />} />
              <Route path="promo/edit/:id" element={<PromoEditor />} />
-             <Route path="skin-journey" element={<StyleJourneyAdmin />} />
-            <Route path="skin-community" element={<StyleCommunityAdmin />} />
+
             <Route path="inbox" element={<AdminInbox />} />
             <Route path="rbac" element={<AdminRBAC />} />
             <Route path="membership-tiers" element={<MembershipTiers />} />
@@ -436,12 +429,11 @@ function AppContent() {
             <Route path="vouchers" element={<AffiliateVouchers />} />
             <Route path="events" element={<AffiliateEvents />} />
             <Route path="settings" element={<AffiliateSettings />} />
-            <Route path="community" element={<StyleCommunity />} />
+
             {/* [Sync Fix] Status Mitra route sesuai dokumen alur mitra Linkswear */}
             <Route path="status" element={<AffiliateStatus />} />
             {/* Linkswear Skin Journey Integrated */}
-            <Route path="skin/pretest" element={<SkinPreTest />} />
-            <Route path="skin/journey" element={<StyleJourney />} />
+
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

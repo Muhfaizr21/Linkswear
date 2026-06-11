@@ -11,7 +11,7 @@ export default function Footer() {
           {/* Brand */}
           <div className="lg:col-span-2">
             <div className="flex items-center gap-2 mb-4">
-              <img src="/linkswear.webp" alt="Linkswear" className="h-10 w-auto object-contain brightness-200" />
+              <img src="/linkswear.png" alt="Linkswear" className="h-10 w-auto object-contain" />
             </div>
             <p className="text-sm leading-relaxed mb-6 max-w-xs">
               Brand ritel fashion pria dengan produk wearable, berkualitas, dan relevan dengan lifestyle masa kini. <strong>Still Play With It.</strong>

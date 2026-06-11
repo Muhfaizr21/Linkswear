@@ -367,7 +367,7 @@ export default function AffiliateLinks() {
 
             {/* Linkswear Brand Logo */}
             <img 
-              src="/linkswear.webp" 
+              src="/linkswear.png" 
               alt="Linkswear Logo" 
               className="h-10 w-auto object-contain brightness-110 mb-6 drop-shadow-[0_0_10px_rgba(255,255,255,0.1)]" 
             />

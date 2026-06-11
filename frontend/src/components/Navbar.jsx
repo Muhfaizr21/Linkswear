@@ -141,7 +141,7 @@ export default function Navbar() {
     { label: 'Hubungi Care', href: '/contact', icon: 'support_agent', keywords: 'bantuan, telepon, email, alamat, cs, support, kontak, hubungi, wa, whatsapp' },
     { label: 'Kebijakan Privasi', href: '/privacy-policy', icon: 'security', keywords: 'aman, data, aturan, hukum' },
     { label: 'Syarat & Ketentuan', href: '/terms-conditions', icon: 'gavel', keywords: 'perjanjian, aturan, hukum, user agreement' },
-    { label: 'Skin Journey', href: '/skin-journey', icon: 'auto_awesome', keywords: 'artikel, tips, edukasi, Fashion' },
+
     { label: 'Blog & Berita', href: '/blog', icon: 'article', keywords: 'berita, tips, artikel, info, edukasi, blog' },
     { label: 'Keranjang Saya', href: '/cart', icon: 'shopping_cart', keywords: 'beli, bayar, checkout' },
     { label: 'Profil Saya', href: '/profile', icon: 'person', keywords: 'akun, setting, pengaturan, alamat' },
@@ -225,7 +225,7 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 lg:gap-8">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 shrink-0 transition-transform active:scale-95">
-            <img src="/linkswear.webp" alt="Linkswear" className="h-8 sm:h-10 w-auto object-contain" />
+            <img src="/linkswear.png" alt="Linkswear" className="h-8 sm:h-10 w-auto object-contain" />
           </Link>
 
           {/* Desktop Search Bar */}

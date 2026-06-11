@@ -52,16 +52,7 @@ func ConnectDB() {
 		&models.AffiliateWithdrawal{},
 		&models.AffiliateEducation{}, &models.AffiliateEvent{}, &models.PromoMaterial{},
 		&models.AffiliateTurnoverSnapshot{}, &models.LeaderboardCache{},
-		// Linkswear Skin Journey
-		&models.SkinPreTest{}, &models.SkinProgress{}, &models.SkinJournal{}, &models.SkinWarriorLevel{},
-		&models.SkinEducation{}, &models.SkinCommunityGroup{}, &models.SkinCommunityPost{}, &models.SkinCommunityComment{}, &models.SkinCommunityLike{}, // BUG-13
-		&models.SkinJourneyProgram{}, &models.SkinJourneyStep{}, &models.SkinJourneyRoutine{},
-		&models.SkinJourneyProductMapping{}, &models.SkinJourneyAIConfig{}, &models.UserSkinJourney{},
-		&models.UserSkinJourneyHistory{}, &models.SkinStepLog{},
-		// Flow 2: Detail program sub-models
-		&models.SkinJourneyPhase{}, &models.SkinJourneyBenefit{}, &models.SkinJourneyWarning{}, &models.SkinJourneyFAQ{},
-		// Flow 3 & 4: Product steps with instructions
-		&models.SkinJourneyProductStep{},
+
 		&models.PasswordReset{},
 		// Commission Preset System (Multi-Level)
 		&models.CommissionPreset{}, &models.CommissionPresetLevel{},

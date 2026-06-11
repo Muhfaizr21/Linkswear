@@ -48,7 +48,7 @@ export default function StyleJourneyAdmin() {
     setLoading(true);
     try {
       const [p, j, pr, e, g, ap, hp] = await Promise.all([
-        fetchJson(`${API_BASE}/api/admin/skin/pretests`),
+        fetchJson(`${API_BASE}/api/admin/style/pretests`),
         fetchJson(`${API_BASE}/api/admin/skin/journals`),
         fetchJson(`${API_BASE}/api/admin/skin/progress`),
         fetchJson(`${API_BASE}/api/admin/skin/education`),
@@ -154,7 +154,7 @@ export default function StyleJourneyAdmin() {
 
   const handleAddPretest = async () => {
     try {
-      await fetchJson(`${API_BASE}/api/skin/pretest`, {
+      await fetchJson(`${API_BASE}/api/style/pretest`, {
         method: 'POST',
         body: JSON.stringify(newPretest)
       });

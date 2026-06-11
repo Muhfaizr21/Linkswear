@@ -44,11 +44,7 @@ func SeedAll(db *gorm.DB) {
 		"order_items", "order_merchant_groups", "orders",
 		"wallet_transactions", "wallets", "payout_requests",
 		"affiliate_commissions", "affiliate_withdrawals", "affiliate_click_logs",
-		"skin_pre_tests", "skin_progress", "skin_journals",
-		"skin_community_posts", "skin_community_comments", "skin_community_likes",
-		"skin_community_groups", "skin_educations",
-		"skin_journey_programs", "skin_journey_steps", "skin_journey_routines",
-		"skin_journey_product_mappings", "skin_journey_ai_configs", "user_skin_journeys",
+
 		"inventories", "restock_requests", "restock_items",
 		"product_tier_commissions", "product_variants", "products", "vouchers", "banners",
 		"affiliate_members", "membership_tiers", "categories", "brands",
@@ -91,12 +87,7 @@ func SeedAll(db *gorm.DB) {
 	// 7. Seed Network (Live Affiliate Hierarchy)
 	SeedAffiliateChain(db)
 
-	// 8. Mega Simulation (200+ Users & Real Activity)
-	// [LIVE] Cleaned versions now only initialize essential configs/groups
-	SeedRealWorldData(db)
 
-	// 9. Linkswear Skin Journey Dynamic Data
-	SeedSkinJourney(db)
 
 	// 10. Linkswear Dynamic Finance Data
 	// [LIVE] Cleaned version now only initializes platform configs & locations

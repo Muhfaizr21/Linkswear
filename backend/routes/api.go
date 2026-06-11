@@ -36,7 +36,7 @@ func SetupRoutes(db *gorm.DB) http.Handler {
 	contactCtrl := &controllers.ContactController{DB: db}
 	rbacCtrl := controllers.NewRBACController(db)
 	paymentCtrl := controllers.NewPaymentController(db)
-	skinCtrl := controllers.NewSkinController(db)
+
 	warehouseCtrl := controllers.NewWarehouseController(db)
 	tierCtrl := controllers.NewMembershipTierController(db)
 	mediaCtrl := controllers.NewMediaController(db)
@@ -326,81 +326,7 @@ func SetupRoutes(db *gorm.DB) http.Handler {
 	adminOnly = actorOnly("admin", "superadmin")
 	superAdminOnly = actorOnly("superadmin")
 
-	// Skin Journey (Linkswear)
-	mux.HandleFunc("/api/skin/pretest", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.SubmitPreTest))
-	mux.HandleFunc("/api/skin/programs", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.GetPrograms))
-	mux.HandleFunc("/api/skin/journey", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.GetJourneyData))
-	mux.HandleFunc("/api/skin/journal", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.PostDailyJournal))
-	mux.HandleFunc("/api/skin/progress", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.PostWeeklyProgress))
-	mux.HandleFunc("/api/skin/analyze", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.AnalyzeSkinPhoto))
-	mux.HandleFunc("/api/skin/set-program", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.SetUserProgram))
-	mux.HandleFunc("/api/skin/finish-program", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.FinishJourney))
-	mux.HandleFunc("/api/skin/history", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.GetUserHistories))
-	mux.HandleFunc("/api/skin/routine", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.GetUserRoutine))
-	mux.HandleFunc("/api/skin/complete-step", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.MarkStepComplete))
-	mux.HandleFunc("/api/skin/recommend-programs", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.GetProgramRecommendations))
-	mux.HandleFunc("/api/skin/usage-instructions", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.GetProductUsageInstructions))
-	// Community Features
-	mux.HandleFunc("/api/skin/community/groups", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.GetCommunityGroups))
-	mux.HandleFunc("/api/skin/community", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.GetCommunityFeed))
-	mux.HandleFunc("/api/skin/community/post", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.PostCommunityPost))
-	mux.HandleFunc("/api/skin/community/comment", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.PostCommunityComment))
-	mux.HandleFunc("/api/skin/community/like", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.LikeCommunityPost))
-	mux.HandleFunc("/api/skin/community/post/delete", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.DeleteCommunityPost))
-	mux.HandleFunc("/api/skin/community/comment/delete", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.DeleteCommunityComment))
-	mux.HandleFunc("/api/skin/community/upload", actorOnly("affiliate", "merchant", "admin", "superadmin")(skinCtrl.UploadCommunityImage))
 
-	// Admin Community Management
-	mux.HandleFunc("/api/admin/skin/community/group", actorOnly("admin", "superadmin")(skinCtrl.AdminCreateGroup))
-
-	// Admin Skin Journey Monitoring
-	mux.HandleFunc("/api/admin/skin/pretests", adminOnly(skinCtrl.AdminGetAllPreTests))
-	mux.HandleFunc("/api/admin/skin/journals", adminOnly(skinCtrl.AdminGetAllJournals))
-	mux.HandleFunc("/api/admin/skin/progress", adminOnly(skinCtrl.AdminGetAllProgress))
-	mux.HandleFunc("/api/admin/skin/histories", adminOnly(skinCtrl.AdminGetHistories))
-	mux.HandleFunc("/api/admin/skin/education", adminOnly(skinCtrl.AdminGetAllEducation))
-	mux.HandleFunc("/api/admin/skin/education/create", adminOnly(skinCtrl.AdminCreateEducation))
-	mux.HandleFunc("/api/admin/skin/education/delete", adminOnly(skinCtrl.AdminDeleteEducation))
-
-	// Dynamic Journey Config
-	mux.HandleFunc("/api/admin/skin/programs", adminOnly(skinCtrl.AdminGetPrograms))
-	mux.HandleFunc("/api/admin/skin/programs/save", adminOnly(skinCtrl.AdminSaveProgram))
-	mux.HandleFunc("/api/admin/skin/programs/delete", adminOnly(skinCtrl.AdminDeleteProgram))
-	mux.HandleFunc("/api/admin/skin/steps", adminOnly(skinCtrl.AdminGetSteps))
-	mux.HandleFunc("/api/admin/skin/steps/save", adminOnly(skinCtrl.AdminSaveStep))
-	mux.HandleFunc("/api/admin/skin/routines", adminOnly(skinCtrl.AdminGetRoutines))
-	mux.HandleFunc("/api/admin/skin/routines/save", adminOnly(skinCtrl.AdminSaveRoutine))
-	mux.HandleFunc("/api/admin/skin/product-mappings", adminOnly(skinCtrl.AdminGetProductMappings))
-	mux.HandleFunc("/api/admin/skin/product-mappings/save", adminOnly(skinCtrl.AdminSaveProductMapping))
-	mux.HandleFunc("/api/admin/skin/ai-configs", adminOnly(skinCtrl.AdminGetAIConfigs))
-	mux.HandleFunc("/api/admin/skin/ai-configs/update", adminOnly(skinCtrl.AdminUpdateAIConfig))
-
-	// ── FLOW 1: Program CRUD ──────────────────────────────────────────────────
-	mux.HandleFunc("/api/admin/skin/programs/detail", adminOnly(skinCtrl.AdminGetProgramDetail))
-
-	// ── FLOW 2: Program Details (Phases, Benefits, Warnings, FAQs) ───────────
-	mux.HandleFunc("/api/admin/skin/programs/phases/save", adminOnly(skinCtrl.AdminSavePhase))
-	mux.HandleFunc("/api/admin/skin/programs/phases/delete", adminOnly(skinCtrl.AdminDeletePhase))
-	mux.HandleFunc("/api/admin/skin/programs/benefits/save", adminOnly(skinCtrl.AdminSaveBenefit))
-	mux.HandleFunc("/api/admin/skin/programs/benefits/delete", adminOnly(skinCtrl.AdminDeleteBenefit))
-	mux.HandleFunc("/api/admin/skin/programs/warnings/save", adminOnly(skinCtrl.AdminSaveWarning))
-	mux.HandleFunc("/api/admin/skin/programs/warnings/delete", adminOnly(skinCtrl.AdminDeleteWarning))
-	mux.HandleFunc("/api/admin/skin/programs/faqs/save", adminOnly(skinCtrl.AdminSaveFAQ))
-	mux.HandleFunc("/api/admin/skin/programs/faqs/delete", adminOnly(skinCtrl.AdminDeleteFAQ))
-
-	// ── FLOW 3 & 4: Product Steps with Instructions ───────────────────────────
-	mux.HandleFunc("/api/admin/skin/programs/product-steps", adminOnly(skinCtrl.AdminGetProductSteps))
-	mux.HandleFunc("/api/admin/skin/programs/product-steps/save", adminOnly(skinCtrl.AdminSaveProductStep))
-	mux.HandleFunc("/api/admin/skin/programs/product-steps/delete", adminOnly(skinCtrl.AdminDeleteProductStep))
-
-	// ── Publish / Archive program ─────────────────────────────────────────────
-	mux.HandleFunc("/api/admin/skin/programs/publish", adminOnly(skinCtrl.AdminPublishProgram))
-	mux.HandleFunc("/api/admin/skin/programs/archive", adminOnly(skinCtrl.AdminArchiveProgram))
-
-	// Legacy step/routine/mapping deletes (previously missing)
-	mux.HandleFunc("/api/admin/skin/steps/delete", adminOnly(skinCtrl.AdminDeleteStep))
-	mux.HandleFunc("/api/admin/skin/routines/delete", adminOnly(skinCtrl.AdminDeleteRoutine))
-	mux.HandleFunc("/api/admin/skin/product-mappings/delete", adminOnly(skinCtrl.AdminDeleteProductMapping))
 
 	// Administrative - Dashboard & Stats
 	mux.HandleFunc("/api/admin/overview", adminOnly(adminCtrl.GetOverview))

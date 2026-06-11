@@ -71,14 +71,10 @@ const rawMenu = [
   { type: 'item', name: 'Edukasi Afiliasi', icon: 'bxs-graduation', path: '/admin/education', perm: 'content_education' },
   { type: 'item', name: 'Event Afiliasi', icon: 'bxs-calendar', path: '/admin/events', perm: 'content_event' },
   { type: 'item', name: 'Bahan Promosi', icon: 'bxs-megaphone', path: '/admin/promo', perm: 'content_promo_material' },
-  { type: 'item', name: 'Komunitas Skin', icon: 'bxs-group', path: '/admin/skin-community', perm: 'content_education' },
 
   { type: 'label', text: 'OPERASIONAL' },
   { type: 'item', name: 'Logistic & Kurir', icon: 'bxs-truck', path: '/admin/logistics', perm: 'settings_view' },
   { type: 'item', name: 'Pesan Masuk', icon: 'bxs-inbox', path: '/admin/inbox', perm: 'user_view' },
-
-  { type: 'label', text: 'CUSTOMER EXPERIENCE' },
-  { type: 'item', name: 'Skin Journey', icon: 'bx-leaf', path: '/admin/skin-journey', perm: 'view_analytics' },
 
   { type: 'label', text: 'SISTEM & KEAMANAN' },
   { type: 'item', name: 'Keamanan', icon: 'bxs-shield-alt-2', path: '/admin/security', perm: 'settings_view' },
@@ -297,7 +293,7 @@ const AdminLayout = () => {
           display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0,
         }}>
           {!collapsed ? (
-            <img src="/linkswear.webp" alt="Linkswear" style={{ height: 36, width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)' }} />
+            <img src="/linkswear.png" alt="Linkswear" style={{ height: 36, width: 'auto', objectFit: 'contain' }} />
           ) : (
             <div style={{
               width: 36, height: 36, borderRadius: 10, flexShrink: 0,

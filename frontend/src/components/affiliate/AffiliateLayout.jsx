@@ -12,7 +12,7 @@ const menuItems = [
   { type: 'item', name: 'Dashboard', icon: 'dashboard', path: '/affiliate', end: true },
   { type: 'item', name: 'Pesanan Saya', icon: 'receipt_long', path: '/profile' },
   { type: 'item', name: 'Profil Saya', icon: 'person_outline', path: '/affiliate/settings' },
-  { type: 'item', name: 'Skin Journey', icon: 'face', path: '/affiliate/skin/journey' },
+
 
   { type: 'label', text: 'Affiliate' },
   { type: 'item', name: 'Link Affiliate', icon: 'link', path: '/affiliate/links?tab=links' },
@@ -60,7 +60,7 @@ const SidebarLink = ({ item, collapsed }) => {
     }
 
     // For other paths, use exact match for better precision in this layout
-    // especially since we have sub-modules like /affiliate/skin/journey and /affiliate/stats
+    // especially since we have sub-modules like /affiliate/style/journey and /affiliate/stats
     return location.pathname === itemPath;
   })();
 
@@ -251,7 +251,7 @@ const AffiliateLayout = () => {
       {/* Logo */}
       <div className={`px-6 py-8 flex items-center ${(!sidebarOpen && !isMobile) ? 'justify-center' : 'justify-between'} sticky top-0 bg-[#0c1324] z-10 whitespace-nowrap overflow-hidden transition-all duration-300 border-b border-white/5`}>
         {(sidebarOpen || isMobile) ? (
-          <img src="/linkswear.webp" alt="Linkswear" className="h-10 w-auto object-contain brightness-110" />
+          <img src="/linkswear.png" alt="Linkswear" className="h-10 w-auto object-contain" />
         ) : (
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/20">
              <i className="bx bxs-store" style={{ color: '#fff', fontSize: 18 }} />

@@ -29,7 +29,7 @@ const HomePage = () => {
     "name": "Linkswear",
     "alternateName": "Linkswear Premium",
     "url": siteUrl,
-    "logo": `${siteUrl}/linkswear.webp`,
+    "logo": `${siteUrl}/linkswear.png`,
     "sameAs": [
       "https://facebook.com/linkswear",
       "https://instagram.com/linkswear"

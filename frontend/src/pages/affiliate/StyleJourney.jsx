@@ -79,7 +79,7 @@ export default function StyleJourney() {
   const fetchJourney = async () => {
     try {
       setLoading(true);
-      const res = await fetchJson(`${API_BASE}/api/skin/journey`);
+      const res = await fetchJson(`${API_BASE}/api/style/journey`);
       setJourneyData(res);
       
       // Sync completed steps from backend
@@ -283,7 +283,7 @@ export default function StyleJourney() {
           canvas.toBlob((blob) => {
             if (blob) resolve(blob);
             else reject(new Error("Gagal mengompres gambar"));
-          }, 'image/jpeg', 0.85);
+          }, 'image/png', 0.85);
         } catch (_err) {
           reject(_err);
         }
@@ -425,7 +425,7 @@ export default function StyleJourney() {
       setAiAnalysis(null);
       setTrackerForm(prev => ({ ...prev, selfie_url: '' }));
       stopCamera();
-    }, 'image/jpeg', 0.9);
+    }, 'image/png', 0.9);
   };
 
   const handleDownloadCertificate = async (historyItem = null) => {
@@ -473,7 +473,7 @@ export default function StyleJourney() {
     }
   };
 
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(window.location.origin + '/affiliate/skin/journey?token=' + journeyData?.pretest?.barcode_token)}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(window.location.origin + '/affiliate/style/journey?token=' + journeyData?.pretest?.barcode_token)}`;
 
   const renderProgramSelector = () => (
     <div className="space-y-12 py-10 animate-in fade-in slide-in-from-bottom-10 duration-700 bg-[#0c1324] min-h-screen">
@@ -654,7 +654,7 @@ export default function StyleJourney() {
         <button 
           onClick={() => {
             if (window.confirm('Mulai program baru akan menganalisis ulang kondisi kulitmu saat ini. Lanjut?')) {
-              window.location.href='/affiliate/skin/pretest';
+              window.location.href='/affiliate/style/pretest';
             }
           }}
           className="w-full sm:w-auto px-10 py-5 bg-white text-slate-950 font-black text-sm rounded-2xl hover:bg-rose-500 hover:text-white transition-all shadow-xl shadow-white/5 active:scale-95 flex items-center justify-center gap-3"
@@ -705,7 +705,7 @@ export default function StyleJourney() {
       <h3 className="text-2xl font-black text-white mb-2">Belum Ada Analisis Penampilan</h3>
       <p className="text-slate-400 max-w-sm mb-8 text-sm">Mulai perjalanan gaya berkelasmu dengan analisis AI pertama. Kami akan memantau progress mingguanmu.</p>
       <button 
-        onClick={() => window.location.href='/affiliate/skin/pretest'}
+        onClick={() => window.location.href='/affiliate/style/pretest'}
         className="px-8 py-4 bg-rose-500 hover:bg-rose-400 text-white rounded-2xl font-black text-xs transition-all shadow-lg shadow-rose-500/20"
       >
         MULAI ANALISIS SEKARANG
@@ -728,7 +728,7 @@ export default function StyleJourney() {
           <button 
             onClick={() => {
               if (window.confirm('Analisis ulang akan mereset data rekomendasi. Lanjut?')) {
-                window.location.href='/affiliate/skin/pretest';
+                window.location.href='/affiliate/style/pretest';
               }
             }}
             className="flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-slate-300 text-xs font-black transition-all shadow-sm"

@@ -108,7 +108,7 @@ export default function AffiliateDashboard() {
           <div className="p-8 rounded-[40px] bg-slate-800/40 border border-white/5 backdrop-blur-xl relative overflow-hidden group">
             <div className="relative z-10">
               <h4 className="text-white font-black text-lg mb-2">Tips Hari Ini</h4>
-              <p className="text-slate-400 text-sm leading-relaxed">Bagikan hasil Skin Journey Anda ke media sosial untuk meningkatkan kepercayaan calon pembeli. Konten asli 3x lebih efektif!</p>
+              <p className="text-slate-400 text-sm leading-relaxed">Bagikan ulasan dan pengalaman Anda menggunakan produk Linkswear ke media sosial untuk meningkatkan kepercayaan calon pembeli. Konten asli 3x lebih efektif!</p>
               <button className="mt-6 text-indigo-400 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 group-hover:gap-4 transition-all">
                 Pelajari Teknik Promosi <span className="material-symbols-outlined text-sm">arrow_forward</span>
               </button>

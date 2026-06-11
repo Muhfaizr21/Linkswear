@@ -89,9 +89,6 @@ func AutoSeedCriticalData(db *gorm.DB) {
 	// [Linkswear Products] Auto-seed products from official store
 	// SeedLinkswearProducts(db)
 
-	// [Skin Journey] Auto-seed COMPLETE programs, steps, and flow configurations
-	// SeedSkinJourneyComplete(db)
-
 	// [Blog Posts] Auto-seed news
 	// seedBlogs(db)
 

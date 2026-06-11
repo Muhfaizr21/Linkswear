@@ -1,140 +1,102 @@
-# 🛍️ Linkswear eCommerce & Affiliate Platform
+<div align="center">
+  <img src="frontend/public/linkswear.png" alt="Linkswear Logo" width="250" />
 
-<p align="center">
-  <img src="frontend/public/linkswear.png" alt="Linkswear Logo" width="200" />
-</p>
+  # 🛍️ Linkswear eCommerce & Affiliate Platform
 
-> **"Still Play With It"**
-> 
-> Linkswear adalah brand ritel fashion pria yang berdiri sejak tahun 2011. Nama Linkswear berasal dari dua kata: **"Link"** yang berarti hubungan, relasi, dan loyalitas, serta **"Wear"** yang berarti pakaian. Linkswear hadir bukan hanya sebagai brand fashion, tetapi juga sebagai bagian dari gaya hidup dan koneksi dengan customer yang terus tumbuh bersama kami.
+  **"Still Play With It"**
+  
+  *Enterprise-grade fashion eCommerce platform integrated with multi-merchant capabilities and a powerful affiliate marketing engine.*
 
----
-
-## 📋 Daftar Isi
-
-- [Visi & Profil Bisnis](#-visi--profil-bisnis)
-- [Gambaran Umum Sistem](#-gambaran-umum-sistem)
-- [Aktor & Peran Pengguna](#-aktor--peran-pengguna)
-- [Fitur Utama](#-fitur-utama)
-- [Sistem Komisi & Membership Tier](#-sistem-komisi--membership-tier)
-- [Integrasi Pembayaran](#-integrasi-pembayaran)
-- [Tech Stack](#-tech-stack)
-- [Struktur Proyek](#-struktur-proyek)
+  <p align="center">
+    <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
+    <img src="https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white" />
+    <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" />
+  </p>
+</div>
 
 ---
 
-## 🎯 Visi & Profil Bisnis
+## 📖 Tentang Linkswear
 
-- **Brand:** linkswear.id
-- **Kategori Bisnis:** Fashion Pria
-- **Jenis Layanan:** Branding + Selling
-- **Tagline:** Still Play With It
-- **Fokus:** Menghadirkan produk fashion pria yang wearable, berkualitas, dan relevan dengan lifestyle masa kini.
+Berdiri sejak 2011, **Linkswear** adalah brand ritel fashion pria terkemuka. Nama "Linkswear" merupakan perpaduan dari **"Link"** (hubungan, relasi, loyalitas) dan **"Wear"** (pakaian). Kami tidak hanya merancang pakaian berkualitas; kami merancang gaya hidup dan koneksi yang terus tumbuh bersama pelanggan kami.
 
-Sistem eCommerce Linkswear tidak hanya berfungsi sebagai toko ritel online standar, tetapi juga ditenagai oleh **Marketplace Multi-Merchant** dan **Sistem Affiliate Terintegrasi**. Ini memungkinkan model bisnis yang luas di mana reseller, mitra, dan kreator dapat tumbuh bersama brand.
+Platform eCommerce Linkswear dibangun dengan arsitektur sistem modern untuk memfasilitasi operasional ritel, *Marketplace Multi-Merchant*, dan *Sistem Affiliate* yang terintegrasi penuh. Ini memungkinkan model bisnis luas di mana *reseller*, mitra, dan kreator dapat tumbuh bersama *brand*.
 
 ---
 
-## 🧩 Gambaran Umum Sistem
+## 🚀 Fitur Utama
 
-Platform ini dirancang dengan infrastruktur *modern web* untuk memisahkan ekosistem menjadi beberapa layer utama:
+- 🛒 **Modern Storefront**: UI/UX premium yang responsif dengan pencarian produk cerdas, filter dinamis, wishlist, dan keranjang belanja *multi-merchant*.
+- 🤝 **Advanced Affiliate Engine**: Pelacakan konversi presisi dengan *unique referral link*, sistem cookie 30 hari, dan manajemen *network* afiliasi (*leaderboard* & analitik).
+- 🏅 **Tiered Membership**: Penyesuaian persentase komisi secara otomatis berdasarkan tingkatan afiliasi.
+- 🏪 **Multi-Merchant Dashboard**: Platform terdedikasi bagi mitra untuk mengelola stok, harga, variasi ukuran produk, dan pemrosesan pesanan mandiri.
+- 💳 **Fintech & Automated Payouts**: E-wallet internal untuk menampung pendapatan bersih, fitur pencairan dana (withdrawal), dan *Automatic Revenue Splitting*.
+- 🔐 **Granular RBAC**: Sistem *Role-Based Access Control* canggih untuk mengatur izin (*permissions*) kru manajemen (Catalog Manager, Finance Officer, CS Lead, dll).
 
-```
+---
+
+## 🧩 Arsitektur Sistem & Peran
+
+Platform ini dibangun menggunakan pemisahan *layer* yang jelas antara antarmuka pengguna dan *core engine*:
+
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                        PLATFORM LAYER                           │
 │                                                                 │
-│   Pembeli ──→ Linkswear Storefront ──→ Cart & Checkout          │
-│                                           │                     │
-│   Merchant ──→ Merchant Dashboard ──→ Produk & Order Mgmt       │
-│                                           │                     │
-│   Affiliate ──→ Affiliate Portal ──→ Link Generator & Laporan   │
-│                                           │                     │
-│   Admin ──→ Superadmin Panel ──→ Semua Data & Konfigurasi       │
-│                                           │                     │
-│              ┌────────────────────────────┘                     │
-│              ↓                                                  │
+│   🛒 Pembeli ───→ Linkswear Storefront ────→ Checkout           │
+│   🏪 Merchant ──→ Merchant Dashboard ──────→ Product Mgmt       │
+│   🤝 Affiliate ─→ Affiliate Portal ────────→ Commission Tracker │
+│   🛡️ Admin ─────→ Superadmin Panel ────────→ Global Config      │
+│                                                                 │
 │   ┌─────────────────────────────────────┐                       │
 │   │         CORE ENGINE LAYER           │                       │
-│   │  Order Engine │ Commission Engine   │                       │
-│   │  Payment Split│ Wallet System       │                       │
+│   │  📦 Order Engine │ 💰 Commission    │                       │
+│   │  💵 Payment Split│ 🏦 Wallet System │                       │
 │   └─────────────────────────────────────┘                       │
-│              │                                                  │
+│                                                                 │
 │   ┌──────────────────────┐                                      │
 │   │    DATA LAYER        │                                      │
-│   │  PostgreSQL │ Redis  │                                      │
+│   │  🐘 PostgreSQL │ 🔴 Redis           │                       │
 │   └──────────────────────┘                                      │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 👥 Aktor & Peran Pengguna
-
-### 1. Pembeli (Buyer)
-- Mengunjungi platform dan melihat katalog fashion pria Linkswear dan merchant mitra.
-- Dapat berbelanja melalui link affiliate (ref code otomatis tersimpan).
-- Proses checkout cepat dan terintegrasi dengan berbagai metode pembayaran.
-
-### 2. Merchant / Mitra
-- Mengelola stok toko, harga, dan variasi ukuran produk.
-- Menerima dan memproses pesanan yang masuk ke toko mereka.
-- Memiliki e-wallet internal untuk menampung pendapatan bersih setelah dipotong biaya layanan.
-
-### 3. Affiliate Member
-- Berpartisipasi dalam program koneksi Linkswear untuk mendapatkan *passive income*.
-- Mendapatkan komisi otomatis dari setiap transaksi sukses melalui link referral.
-- Bisa naik ke tier yang lebih tinggi (Bronze, Silver, Gold, Platinum) berdasarkan performa penjualan.
-
-### 4. Admin Platform (Linkswear HQ)
-- Memantau penjualan global, laporan GMV, dan operasional platform.
-- Mengelola pengaturan afiliasi, memoderasi produk dari mitra merchant, serta menangani pencairan dana (withdrawal) untuk member.
-
----
-
-## ✨ Fitur Utama
-
-- **Modern eCommerce Core:** Fitur pencarian, filter produk, galeri gambar, keranjang belanja multi-merchant, wishlist, dan riwayat pesanan.
-- **Affiliate Engine:** *Unique referral link* dengan tracking konversi yang presisi dan sistem cookie (e.g. 30 hari).
-- **Membership Tiering:** Penyesuaian persentase komisi secara otomatis berdasarkan tingkatan afiliasi.
-- **Fintech & Payouts:** Integrasi gerbang pembayaran lengkap, manajemen saldo e-wallet merchant/affiliate, serta alur pencairan dana (withdrawal) ke rekening bank.
-- **Admin & Merchant Dashboard:** UI/UX canggih untuk mengelola operasional bisnis fashion secara efisien.
-
----
-
 ## 🏆 Sistem Komisi & Membership Tier
 
-Sistem afiliasi didesain dengan hierarki tier untuk memacu loyalitas dan kinerja dari afiliator:
+Sistem afiliasi didesain dengan hierarki *tier* yang dikalkulasi secara terotomatisasi untuk memacu loyalitas dan kinerja dari afiliator:
 
-| Tier | Fee Bulanan | Komisi Default | Syarat Naik Tier |
+| Tier | Fee Langganan | Komisi Base | Syarat Naik Tier (Auto-Upgrade) |
 |---|---|---|---|
 | **Bronze** | Gratis | 3% | — |
-| **Silver** | Rp 50.000/bulan | 5% | Total earn Rp 5.000.000 |
-| **Gold** | Rp 150.000/bulan | 8% | Total earn Rp 25.000.000 |
-| **Platinum** | Rp 300.000/bulan | 12% | Undangan eksklusif / total earn Rp 100M |
+| **Silver** | Rp 50.000/bulan | 5% | Total *Earn* Rp 5.000.000 |
+| **Gold** | Rp 150.000/bulan | 8% | Total *Earn* Rp 25.000.000 |
+| **Platinum** | Rp 300.000/bulan | 12% | Undangan eksklusif / *Earn* Rp 100M |
 
 ---
 
-## 💳 Integrasi Pembayaran
+## 💳 Integrasi Pembayaran Terpadu
 
-Platform Linkswear mendukung integrasi pembayaran menggunakan **Midtrans / Xendit**, memberikan pilihan bayar yang mudah bagi *customer*:
+Platform Linkswear mendukung integrasi pembayaran terpadu menggunakan *payment gateway* standar industri (seperti Midtrans/Xendit), memungkinkan metode pembayaran instan:
 - **Virtual Account** (BCA, BNI, BRI, Mandiri)
 - **E-Wallets & QRIS** (GoPay, OVO, DANA, ShopeePay)
 - **Credit Card** & **Cicilan**
 
-Sistem dilengkapi dengan kapabilitas *Automatic Revenue Splitting* (membelah pendapatan antara Merchant, Affiliate, dan Platform secara otomatis).
+Setiap pesanan diproses oleh engine *Split Payment* untuk menghitung porsi komisi merchant, bonus afiliasi, PPN, dan biaya layanan (*platform fee*) secara real-time.
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Stack Teknologi
 
-| Komponen | Teknologi Utama |
+| Komponen | Teknologi |
 |---|---|
-| **Frontend Web** | React (Vite) + Tailwind CSS |
-| **Backend API** | Go (Golang) + GORM |
-| **Database** | PostgreSQL |
+| **Frontend Web** | React 18 (Vite), Tailwind CSS v3, React Router v6 |
+| **Backend API** | Go (Golang 1.21+), GORM, JWT Auth |
+| **Database** | PostgreSQL (Relational Data & JSONB) |
 | **Caching/Queue** | Redis |
-| **Autentikasi** | JWT (JSON Web Tokens) dengan RBAC |
-| **Aset Visual** | Heroicons, Boxicons, Material Symbols |
+| **Assets & Icons** | Heroicons, Boxicons, Material Symbols |
 
 ---
 
@@ -142,22 +104,19 @@ Sistem dilengkapi dengan kapabilitas *Automatic Revenue Splitting* (membelah pen
 
 ```text
 linkswear/
-├── frontend/                # Aplikasi Web React
+├── frontend/                # Aplikasi Web SPA (React)
 │   ├── src/
-│   │   ├── components/      # Komponen UI Reusable
-│   │   ├── pages/           # Halaman Aplikasi (Admin, Affiliate, Merchant, Buyer)
-│   │   ├── assets/          # Logo dan File Statik
-│   │   └── App.jsx          # Entry Point & Routing
+│   │   ├── components/      # UI Reusable (Layouts, Buttons, Modals)
+│   │   ├── pages/           # View Layer (Admin, Affiliate, Merchant, Store)
+│   │   └── lib/             # API Client, Auth Utilities, formatters
 │   └── package.json
 │
-├── backend/                 # API Server Golang
-│   ├── controllers/         # Logika HTTP & Request Handling
-│   ├── models/              # Skema Database (GORM)
-│   ├── routes/              # Definisi Endpoint API
-│   ├── seeder/              # Data Dummy & Inisialisasi Database
-│   ├── services/            # Logika Bisnis Inti
-│   ├── main.go              # Entry Point Server
-│   └── go.mod
+├── backend/                 # API Server (Go)
+│   ├── controllers/         # HTTP Handlers
+│   ├── models/              # Entity Schema & Migrations
+│   ├── routes/              # Endpoint Registrations
+│   ├── seeder/              # Auto-Seed Bootstrap (Roles, Configs, Defaults)
+│   └── main.go              # Entry Point & Bootstrap
 │
 └── README.md                # Dokumentasi Platform
 ```

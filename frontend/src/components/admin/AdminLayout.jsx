@@ -293,7 +293,7 @@ const AdminLayout = () => {
           display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0,
         }}>
           {!collapsed ? (
-            <img src="/linkswear.png" alt="Linkswear" style={{ height: 36, width: 'auto', objectFit: 'contain' }} />
+            <img src="/linkswear.png" alt="Linkswear" style={{ height: 36, width: 'auto', objectFit: 'contain', filter: 'brightness(0) saturate(100%) invert(20%) sepia(90%) saturate(6000%) hue-rotate(350deg) brightness(100%) contrast(110%)' }} />
           ) : (
             <div style={{
               width: 36, height: 36, borderRadius: 10, flexShrink: 0,

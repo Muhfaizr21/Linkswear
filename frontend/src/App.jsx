@@ -346,10 +346,7 @@ function AppContent() {
           <Route path="/peluang-bisnis" element={<BusinessOpportunity />} />
 
 
-          {/* Linkswear Skin Journey */}
-          {/* [Redirects for Legacy Skin Paths] */}
-
-
+          {/* [Redirects for Legacy Paths] */}
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
             <Route index element={<AdminDashboard />} />
@@ -432,7 +429,6 @@ function AppContent() {
 
             {/* [Sync Fix] Status Mitra route sesuai dokumen alur mitra Linkswear */}
             <Route path="status" element={<AffiliateStatus />} />
-            {/* Linkswear Skin Journey Integrated */}
 
           </Route>
 

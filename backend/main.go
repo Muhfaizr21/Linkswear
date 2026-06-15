@@ -90,6 +90,16 @@ func getEnv(key, fallback string) string {
 	return fallback
 }
 
+func getEnvInt(key string, fallback int) int {
+	val := getEnv(key, "")
+	if val == "" {
+		return fallback
+	}
+	var i int
+	fmt.Sscanf(val, "%d", &i)
+	return i
+}
+
 func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Println("⚠️  Warning: .env file not found, using system environment variables")
@@ -115,21 +125,25 @@ func main() {
 
 	handler := routes.SetupRoutes(DB)
 
-	// Serve Static Files (Uploaded Images)
-	fileServer := http.FileServer(http.Dir("./uploads"))
+	uploadDir := getEnv("UPLOAD_DIR", "./uploads")
+	uploadURL := getEnv("UPLOAD_URL_PREFIX", "/uploads/")
+	fileServer := http.FileServer(http.Dir(uploadDir))
 	mux := http.NewServeMux()
-	// Apply CORS to uploads too
-	mux.Handle("/uploads/", routes.CorsMiddleware(http.StripPrefix("/uploads/", fileServer)))
+	mux.Handle(uploadURL, routes.CorsMiddleware(http.StripPrefix(uploadURL, fileServer)))
 	mux.Handle("/", handler)
 
 	port := getEnv("PORT", "8080")
 
+	readTimeout := time.Duration(getEnvInt("SERVER_READ_TIMEOUT", 15)) * time.Second
+	writeTimeout := time.Duration(getEnvInt("SERVER_WRITE_TIMEOUT", 15)) * time.Second
+	idleTimeout := time.Duration(getEnvInt("SERVER_IDLE_TIMEOUT", 60)) * time.Second
+
 	srv := &http.Server{
 		Addr:         ":" + port,
 		Handler:      mux,
-		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 15 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		ReadTimeout:  readTimeout,
+		WriteTimeout: writeTimeout,
+		IdleTimeout:  idleTimeout,
 	}
 
 	log.Printf("🚀 Server running on port %s", port)

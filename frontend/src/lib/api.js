@@ -1,36 +1,6 @@
-/**
- * Priority chain for API base URL:
- * 1. window.APP_CONFIG.API_BASE  ← dari /public/config.js (bisa diedit di server tanpa rebuild!)
- * 2. import.meta.env.VITE_API_BASE ← dari .env / .env.production (baked saat build)
- * 3. 'http://localhost:8080'     ← fallback development
- *
- * Untuk ganti URL di server: edit file /config.js di folder dist, TIDAK perlu rebuild!
- */
+import config from '../lib/config';
+
 function resolveApiBase() {
-  let base = '';
-  // Runtime config — highest priority (editable on server without rebuild)
-  if (typeof window !== 'undefined' && window.APP_CONFIG && window.APP_CONFIG.API_BASE) {
-    base = window.APP_CONFIG.API_BASE.replace(/\/+$/, '');
-  } else if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE) {
-    base = import.meta.env.VITE_API_BASE.replace(/\/+$/, '');
-  }
-
-  // Localhost Optimization: If page is loaded on localhost/127.0.0.1 and API base is an ngrok URL,
-  // use http://localhost:8080 directly to bypass ngrok restrictions, HTML warnings, and range limits.
-  if (typeof window !== 'undefined' && window.location) {
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    if (isLocal && base.includes('ngrok-free.dev')) {
-      if (typeof window !== 'undefined' && window.location && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-    return 'https://api.linkswear.com';
-  }
-  return 'http://localhost:8080';
-    }
-  }
-
-  if (base && base !== '/') return base;
-  if (typeof window !== 'undefined' && window.location && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-    return 'https://api.linkswear.com';
-  }
   return 'http://localhost:8080';
 }
 
@@ -54,7 +24,6 @@ export async function fetchJson(url, options = {}) {
   
   const headers = {
     'Content-Type': 'application/json',
-    'ngrok-skip-browser-warning': 'true',
     ...options.headers,
   };
 
@@ -164,7 +133,7 @@ export async function uploadFile(url, file, fieldName = 'image') {
 export function formatImage(path) {
   let finalPath = path;
   if (!finalPath) {
-    finalPath = "https://images.unsplash.com/photo-1560393464-5c69a73c5770?w=800&q=80";
+    finalPath = config.DEFAULT_IMG;
   }
 
   // Handle Unsplash shorthand first to allow proxying it
@@ -174,9 +143,11 @@ export function formatImage(path) {
     finalPath = `https://images.unsplash.com/${cleanPath}?auto=format&fit=crop&q=80&w=800`;
   }
   
-  // If it is an Unsplash URL, proxy it to bypass Indonesia DNS blocking (Internet Positif)
-  if (finalPath.includes('images.unsplash.com')) {
-    return `https://images.weserv.nl/?url=${encodeURIComponent(finalPath)}`;
+  // If it is an Unsplash URL, proxy it if configured
+  const imgProxy = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_IMG_PROXY) 
+    ? import.meta.env.VITE_IMG_PROXY : null;
+  if (finalPath.includes('images.unsplash.com') && imgProxy) {
+    return `${imgProxy}/?url=${encodeURIComponent(finalPath)}`;
   }
   
   // 1. If it's already a full URL (external, blob, or data), return as is

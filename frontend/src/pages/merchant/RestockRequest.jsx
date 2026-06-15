@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { fetchJson, MERCHANT_API_BASE, formatImage } from '../../lib/api';
-
 export default function RestockRequest() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [masterProducts, setMasterProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
-  const [cart, setCart] = useState([]); 
+  const [cart, setCart] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedProductForVariant, setSelectedProductForVariant] = useState(null);
@@ -16,7 +15,6 @@ export default function RestockRequest() {
   useEffect(() => {
     loadRequests();
   }, []);
-
   const loadRequests = async () => {
     setLoading(true);
     try {
@@ -28,7 +26,6 @@ export default function RestockRequest() {
       setLoading(false);
     }
   };
-
   const openModal = async () => {
     setShowModal(true);
     try {
@@ -37,41 +34,36 @@ export default function RestockRequest() {
       setFilteredProducts(prodRaw || []);
     } catch (_err) {}
   };
-
   useEffect(() => {
     let result = masterProducts;
     if (searchTerm) {
-      result = result.filter(p => 
-        p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-        p.sku?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      result = result.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()) || p.sku?.toLowerCase().includes(searchTerm.toLowerCase()));
     }
     setFilteredProducts(result);
   }, [searchTerm, masterProducts]);
-
   const addToCart = (p, v = null) => {
     if (p.variants && p.variants.length > 0 && !v) {
       setSelectedProductForVariant(p);
       return;
     }
-
     const itemId = v ? `${p.id}-${v.id}` : p.id;
     const ex = cart.find(i => (i.variant_id ? `${i.product_id}-${i.variant_id}` : i.product_id) === itemId);
-    
     if (ex) {
-      setCart(cart.map(i => (i.variant_id ? `${i.product_id}-${i.variant_id}` : i.product_id) === itemId ? { ...i, qty: i.qty + 1 } : i));
+      setCart(cart.map(i => (i.variant_id ? `${i.product_id}-${i.variant_id}` : i.product_id) === itemId ? {
+        ...i,
+        qty: i.qty + 1
+      } : i));
     } else {
-      setCart([...cart, { 
-        product_id: p.id, 
+      setCart([...cart, {
+        product_id: p.id,
         variant_id: v?.id || null,
-        qty: 1, 
-        name: v ? `${p.name} - ${v.name}` : p.name, 
-        image: p.image 
+        qty: 1,
+        name: v ? `${p.name} - ${v.name}` : p.name,
+        image: p.image
       }]);
     }
     setSelectedProductForVariant(null);
   };
-
   const updateQty = (itemId, val) => {
     const q = parseInt(val);
     if (isNaN(q) || q < 0) return;
@@ -79,20 +71,22 @@ export default function RestockRequest() {
       setCart(cart.filter(i => (i.variant_id ? `${i.product_id}-${i.variant_id}` : i.product_id) !== itemId));
       return;
     }
-    setCart(cart.map(i => (i.variant_id ? `${i.product_id}-${i.variant_id}` : i.product_id) === itemId ? { ...i, qty: q } : i));
+    setCart(cart.map(i => (i.variant_id ? `${i.product_id}-${i.variant_id}` : i.product_id) === itemId ? {
+      ...i,
+      qty: q
+    } : i));
   };
-
   const submitRestock = async () => {
     if (cart.length === 0) return;
     setIsSubmitting(true);
     try {
       await fetchJson(`${MERCHANT_API_BASE}/restock/request`, {
         method: 'POST',
-        body: JSON.stringify({ 
-          items: cart.map(i => ({ 
-            product_id: i.product_id, 
+        body: JSON.stringify({
+          items: cart.map(i => ({
+            product_id: i.product_id,
             product_variant_id: i.variant_id,
-            quantity: i.qty 
+            quantity: i.qty
           }))
         })
       });
@@ -105,31 +99,55 @@ export default function RestockRequest() {
       setIsSubmitting(false);
     }
   };
-
-  const getStatusInfo = (s) => {
-    switch(s) {
-      case 'received': return { color: '#10b981', label: 'SELESAI', icon: 'check_circle' };
-      case 'approved': return { color: '#10b981', label: 'DISETUJUI', icon: 'verified' };
-      case 'rejected': return { color: '#ef4444', label: 'DITOLAK', icon: 'cancel' };
-      case 'shipped': return { color: '#3b82f6', label: 'DIKIRIM', icon: 'local_shipping' };
-      default: return { color: '#f59e0b', label: 'PENDING', icon: 'pending' };
+  const getStatusInfo = s => {
+    switch (s) {
+      case 'received':
+        return {
+          color: '#10b981',
+          label: 'SELESAI',
+          icon: 'check_circle'
+        };
+      case 'approved':
+        return {
+          color: '#10b981',
+          label: 'DISETUJUI',
+          icon: 'verified'
+        };
+      case 'rejected':
+        return {
+          color: '#ef4444',
+          label: 'DITOLAK',
+          icon: 'cancel'
+        };
+      case 'shipped':
+        return {
+          color: '#3b82f6',
+          label: 'DIKIRIM',
+          icon: 'local_shipping'
+        };
+      default:
+        return {
+          color: '#f59e0b',
+          label: 'PENDING',
+          icon: 'pending'
+        };
     }
   };
-
-  const handleReceive = async (rid) => {
-    if (!confirm("Konfirmasi bahwa Anda telah menerima stok ini?")) return;
+  const handleReceive = async rid => {
+    if (!(await window.appConfirm("Konfirmasi bahwa Anda telah menerima stok ini?"))) return;
     try {
       await fetchJson(`${MERCHANT_API_BASE}/restock/receive`, {
         method: 'POST',
-        body: JSON.stringify({ request_id: rid })
+        body: JSON.stringify({
+          request_id: rid
+        })
       });
       loadRequests();
     } catch (_err) {
       alert(_err.message);
     }
   };
-
-  const trackRestock = async (rid) => {
+  const trackRestock = async rid => {
     setTrackingModal(rid);
     setTrackingData(null);
     try {
@@ -140,9 +158,7 @@ export default function RestockRequest() {
       setTrackingModal(null);
     }
   };
-
-  return (
-    <div className="premium-restock-page">
+  return <div className="premium-restock-page">
       {/* HEADER SECTION */}
       <header className="page-header">
         <div className="header-content">
@@ -195,28 +211,23 @@ export default function RestockRequest() {
           </div>
         </div>
 
-        {loading ? (
-          <div className="loader-container">
+        {loading ? <div className="loader-container">
             <div className="premium-spinner"></div>
             <p>Sinkronisasi data gudang...</p>
-          </div>
-        ) : (
-          <div className="requests-table-container">
-            {requests.length === 0 ? (
-              <div className="empty-state-v2">
+          </div> : <div className="requests-table-container">
+            {requests.length === 0 ? <div className="empty-state-v2">
                 <div className="empty-icon"><span className="material-symbols-outlined">package_2</span></div>
                 <h3>Belum Ada Riwayat</h3>
                 <p>Klik tombol "Buat Permintaan Baru" untuk mulai mengisi stok toko Anda.</p>
-              </div>
-            ) : (
-              <div className="requests-grid-v2">
+              </div> : <div className="requests-grid-v2">
                 {requests.map(req => {
-                  const statusInfo = getStatusInfo(req.status);
-                  return (
-                    <div key={req.id} className={`request-card-v2 ${req.status}`}>
+            const statusInfo = getStatusInfo(req.status);
+            return <div key={req.id} className={`request-card-v2 ${req.status}`}>
                       <div className="card-head">
                         <div className="id-badge">#{req.id.slice(-6).toUpperCase()}</div>
-                        <div className="status-pill" style={{ '--status-color': statusInfo.color }}>
+                        <div className="status-pill" style={{
+                  '--status-color': statusInfo.color
+                }}>
                           <span className="material-symbols-outlined">{statusInfo.icon}</span>
                           {statusInfo.label}
                         </div>
@@ -225,7 +236,11 @@ export default function RestockRequest() {
                       <div className="card-body">
                         <div className="date-box">
                           <span className="material-symbols-outlined">calendar_today</span>
-                          {new Date(req.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          {new Date(req.created_at).toLocaleDateString('id-ID', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                  })}
                         </div>
                         <div className="items-summary">
                           <div className="summary-row">
@@ -237,58 +252,65 @@ export default function RestockRequest() {
                             <span className="value highlight">{req.total_items || 0} Pcs</span>
                           </div>
                         </div>
-                        {req.admin_note && (
-                          <div className="admin-note-box">
+                        {req.admin_note && <div className="admin-note-box">
                             <span className="note-label">Catatan Admin:</span>
                             <p className="note-content">"{req.admin_note}"</p>
-                          </div>
-                        )}
+                          </div>}
                       </div>
 
                       <div className="card-footer-v2">
-                        {req.status === 'shipped' ? (
-                          <div style={{ display: 'flex', gap: 8, width: '100%' }}>
-                            <button className="btn-receive-confirm" style={{ flex: 1, padding: '10px' }} onClick={() => handleReceive(req.id)}>
-                              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>front_loader</span>
+                        {req.status === 'shipped' ? <div style={{
+                  display: 'flex',
+                  gap: 8,
+                  width: '100%'
+                }}>
+                            <button className="btn-receive-confirm" style={{
+                    flex: 1,
+                    padding: '10px'
+                  }} onClick={() => handleReceive(req.id)}>
+                              <span className="material-symbols-outlined" style={{
+                      fontSize: '18px'
+                    }}>front_loader</span>
                               Terima
                             </button>
-                            <button style={{ flex: 1, background: '#e2e8f0', color: '#0f172a', border: 'none', borderRadius: 14, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }} onClick={() => trackRestock(req.id)}>
-                              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>location_on</span>
+                            <button style={{
+                    flex: 1,
+                    background: '#e2e8f0',
+                    color: '#0f172a',
+                    border: 'none',
+                    borderRadius: 14,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    cursor: 'pointer'
+                  }} onClick={() => trackRestock(req.id)}>
+                              <span className="material-symbols-outlined" style={{
+                      fontSize: '18px'
+                    }}>location_on</span>
                               Lacak Resi
                             </button>
-                          </div>
-                        ) : (
-                          <div className="footer-info">
+                          </div> : <div className="footer-info">
                             <span className="material-symbols-outlined">info</span>
                             {req.status === 'received' ? 'Stok telah masuk ke inventori' : 'Menunggu pemrosesan gudang'}
-                          </div>
-                        )}
+                          </div>}
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+                    </div>;
+          })}
+              </div>}
+          </div>}
       </main>
 
       {/* PREMIUM SELECTION MODAL */}
-      {showModal && (
-        <div className="premium-modal-overlay">
+      {showModal && <div className="premium-modal-overlay">
           <div className="premium-modal-container">
             {/* MODAL LEFT: CATALOG */}
             <div className="catalog-area">
               <div className="modal-top-nav">
                 <div className="search-box-v2">
                   <span className="material-symbols-outlined">search</span>
-                  <input 
-                    type="text" 
-                    placeholder="Cari Produk atau SKU..." 
-                    value={searchTerm} 
-                    onChange={e => setSearchTerm(e.target.value)} 
-                    autoFocus
-                  />
+                  <input type="text" placeholder="Cari Produk atau SKU..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} autoFocus />
                 </div>
                 <button className="btn-close-modal" onClick={() => setShowModal(false)}>
                   <span className="material-symbols-outlined">close</span>
@@ -296,8 +318,7 @@ export default function RestockRequest() {
               </div>
 
               <div className="catalog-grid-v2 custom-scrollbar">
-                {filteredProducts.map(p => (
-                  <div key={p.id} className="catalog-item-v2" onClick={() => addToCart(p)}>
+                {filteredProducts.map(p => <div key={p.id} className="catalog-item-v2" onClick={() => addToCart(p)}>
                     <div className="item-image-v2">
                       <img src={formatImage(p.image)} alt={p.name} />
                       <div className="item-overlay-v2">
@@ -312,8 +333,7 @@ export default function RestockRequest() {
                         Tersedia di Pusat
                       </div>
                     </div>
-                  </div>
-                ))}
+                  </div>)}
               </div>
             </div>
 
@@ -325,15 +345,12 @@ export default function RestockRequest() {
               </div>
 
               <div className="cart-items-v2 custom-scrollbar">
-                {cart.length === 0 ? (
-                  <div className="cart-empty-v2">
+                {cart.length === 0 ? <div className="cart-empty-v2">
                     <span className="material-symbols-outlined">shopping_basket</span>
                     <p>Pilih produk dari katalog untuk menambah daftar restok.</p>
-                  </div>
-                ) : cart.map(item => {
-                  const itemId = item.variant_id ? `${item.product_id}-${item.variant_id}` : item.product_id;
-                  return (
-                    <div key={itemId} className="cart-card-v2">
+                  </div> : cart.map(item => {
+              const itemId = item.variant_id ? `${item.product_id}-${item.variant_id}` : item.product_id;
+              return <div key={itemId} className="cart-card-v2">
                       <img src={formatImage(item.image)} alt="" className="cart-item-img-v2" />
                       <div className="cart-item-details-v2">
                         <div className="ci-top">
@@ -345,19 +362,14 @@ export default function RestockRequest() {
                         <div className="ci-bottom">
                           <div className="qty-control-v2">
                             <button onClick={() => updateQty(itemId, item.qty - 1)}>-</button>
-                            <input 
-                              type="number" 
-                              value={item.qty} 
-                              onChange={e => updateQty(itemId, e.target.value)}
-                            />
+                            <input type="number" value={item.qty} onChange={e => updateQty(itemId, e.target.value)} />
                             <button onClick={() => updateQty(itemId, item.qty + 1)}>+</button>
                           </div>
                           <span className="unit-label">Pcs</span>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    </div>;
+            })}
               </div>
 
               <div className="cart-footer-v2">
@@ -371,32 +383,24 @@ export default function RestockRequest() {
                     <span>{cart.reduce((s, i) => s + i.qty, 0)} Pcs</span>
                   </div>
                 </div>
-                <button 
-                  className="btn-submit-restock" 
-                  disabled={isSubmitting || cart.length === 0} 
-                  onClick={submitRestock}
-                >
-                  {isSubmitting ? (
-                    <>
+                <button className="btn-submit-restock" disabled={isSubmitting || cart.length === 0} onClick={submitRestock}>
+                  {isSubmitting ? <>
                       <div className="mini-spinner"></div>
                       Mengirim...
-                    </>
-                  ) : (
-                    <>
+                    </> : <>
                       Konfirmasi Permintaan
                       <span className="material-symbols-outlined">arrow_forward</span>
-                    </>
-                  )}
+                    </>}
                 </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>}
 
       {/* VARIANT PICKER MODAL */}
-      {selectedProductForVariant && (
-        <div className="premium-modal-overlay" style={{ zIndex: 10000 }}>
+      {selectedProductForVariant && <div className="premium-modal-overlay" style={{
+      zIndex: 10000
+    }}>
           <div className="variant-picker-container">
             <div className="vp-header">
               <div className="vp-prod-info">
@@ -411,8 +415,7 @@ export default function RestockRequest() {
               </button>
             </div>
             <div className="vp-body custom-scrollbar">
-              {selectedProductForVariant.variants.map(v => (
-                <div key={v.id} className="vp-item" onClick={() => addToCart(selectedProductForVariant, v)}>
+              {selectedProductForVariant.variants.map(v => <div key={v.id} className="vp-item" onClick={() => addToCart(selectedProductForVariant, v)}>
                   <div className="vp-item-left">
                     <span className="vp-name">{v.name}</span>
                     <span className="vp-sku">{v.sku}</span>
@@ -420,71 +423,173 @@ export default function RestockRequest() {
                   <div className="vp-item-right">
                     <span className="material-symbols-outlined">add_circle</span>
                   </div>
-                </div>
-              ))}
+                </div>)}
             </div>
           </div>
-        </div>
-      )}
+        </div>}
 
       {/* TRACKING MODAL */}
-      {trackingModal && (
-        <div className="premium-modal-overlay" style={{ zIndex: 10001 }}>
-          <div className="tracking-modal-container" style={{ background: 'white', width: '100%', maxWidth: 480, borderRadius: 28, padding: 24, boxShadow: '0 30px 60px -12px rgba(0,0,0,0.25)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Lacak Pengiriman</h3>
-              <button onClick={() => setTrackingModal(null)} style={{ border: 'none', background: '#f1f5f9', color: '#64748b', width: 36, height: 36, borderRadius: 10, cursor: 'pointer' }}>
+      {trackingModal && <div className="premium-modal-overlay" style={{
+      zIndex: 10001
+    }}>
+          <div className="tracking-modal-container" style={{
+        background: 'white',
+        width: '100%',
+        maxWidth: 480,
+        borderRadius: 28,
+        padding: 24,
+        boxShadow: '0 30px 60px -12px rgba(0,0,0,0.25)'
+      }}>
+            <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 20
+        }}>
+              <h3 style={{
+            margin: 0,
+            fontSize: 18,
+            fontWeight: 800
+          }}>Lacak Pengiriman</h3>
+              <button onClick={() => setTrackingModal(null)} style={{
+            border: 'none',
+            background: '#f1f5f9',
+            color: '#64748b',
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            cursor: 'pointer'
+          }}>
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
             
-            {!trackingData ? (
-              <div style={{ textAlign: 'center', padding: '40px 0' }}>
-                <div className="mini-spinner" style={{ borderColor: 'rgba(67, 56, 202, 0.2)', borderTopColor: '#4338ca', margin: '0 auto 16px auto' }}></div>
-                <p style={{ color: '#64748b', fontWeight: 600 }}>Memuat data resi...</p>
-              </div>
-            ) : (
-              <div>
-                <div style={{ background: '#f8fafc', padding: 16, borderRadius: 16, marginBottom: 20 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>Kurir</span>
-                    <span style={{ fontSize: 14, color: '#1e293b', fontWeight: 800, textTransform: 'uppercase' }}>{trackingData.courier?.name || '-'}</span>
+            {!trackingData ? <div style={{
+          textAlign: 'center',
+          padding: '40px 0'
+        }}>
+                <div className="mini-spinner" style={{
+            borderColor: 'rgba(67, 56, 202, 0.2)',
+            borderTopColor: '#4338ca',
+            margin: '0 auto 16px auto'
+          }}></div>
+                <p style={{
+            color: '#64748b',
+            fontWeight: 600
+          }}>Memuat data resi...</p>
+              </div> : <div>
+                <div style={{
+            background: '#f8fafc',
+            padding: 16,
+            borderRadius: 16,
+            marginBottom: 20
+          }}>
+                  <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              marginBottom: 8
+            }}>
+                    <span style={{
+                fontSize: 13,
+                color: '#64748b',
+                fontWeight: 600
+              }}>Kurir</span>
+                    <span style={{
+                fontSize: 14,
+                color: '#1e293b',
+                fontWeight: 800,
+                textTransform: 'uppercase'
+              }}>{trackingData.courier?.name || '-'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>Resi</span>
-                    <span style={{ fontSize: 14, color: '#1e293b', fontWeight: 800 }}>{trackingData.waybill_id || '-'}</span>
+                  <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              marginBottom: 8
+            }}>
+                    <span style={{
+                fontSize: 13,
+                color: '#64748b',
+                fontWeight: 600
+              }}>Resi</span>
+                    <span style={{
+                fontSize: 14,
+                color: '#1e293b',
+                fontWeight: 800
+              }}>{trackingData.waybill_id || '-'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>Status Terkini</span>
-                    <span style={{ fontSize: 14, color: '#4338ca', fontWeight: 800, textTransform: 'uppercase' }}>{trackingData.status || '-'}</span>
+                  <div style={{
+              display: 'flex',
+              justifyContent: 'space-between'
+            }}>
+                    <span style={{
+                fontSize: 13,
+                color: '#64748b',
+                fontWeight: 600
+              }}>Status Terkini</span>
+                    <span style={{
+                fontSize: 14,
+                color: '#4338ca',
+                fontWeight: 800,
+                textTransform: 'uppercase'
+              }}>{trackingData.status || '-'}</span>
                   </div>
                 </div>
 
-                <div style={{ maxHeight: 300, overflowY: 'auto', paddingRight: 8 }} className="custom-scrollbar">
-                  {trackingData.history && trackingData.history.length > 0 ? (
-                    trackingData.history.map((h, i) => (
-                      <div key={i} style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <div style={{ width: 12, height: 12, borderRadius: '50%', background: i === 0 ? '#4338ca' : '#cbd5e1' }}></div>
-                          {i !== trackingData.history.length - 1 && <div style={{ width: 2, flex: 1, background: '#e2e8f0', margin: '4px 0' }}></div>}
+                <div style={{
+            maxHeight: 300,
+            overflowY: 'auto',
+            paddingRight: 8
+          }} className="custom-scrollbar">
+                  {trackingData.history && trackingData.history.length > 0 ? trackingData.history.map((h, i) => <div key={i} style={{
+              display: 'flex',
+              gap: 16,
+              marginBottom: 16
+            }}>
+                        <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center'
+              }}>
+                          <div style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: '50%',
+                  background: i === 0 ? '#4338ca' : '#cbd5e1'
+                }}></div>
+                          {i !== trackingData.history.length - 1 && <div style={{
+                  width: 2,
+                  flex: 1,
+                  background: '#e2e8f0',
+                  margin: '4px 0'
+                }}></div>}
                         </div>
-                        <div style={{ flex: 1, paddingBottom: 16 }}>
-                          <div style={{ fontSize: 14, fontWeight: 700, color: i === 0 ? '#1e293b' : '#64748b' }}>{h.note}</div>
-                          <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                        <div style={{
+                flex: 1,
+                paddingBottom: 16
+              }}>
+                          <div style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: i === 0 ? '#1e293b' : '#64748b'
+                }}>{h.note}</div>
+                          <div style={{
+                  fontSize: 12,
+                  color: '#94a3b8',
+                  marginTop: 4
+                }}>
                             {new Date(h.updated_at).toLocaleString('id-ID')}
                           </div>
                         </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 13, padding: '20px 0' }}>Belum ada riwayat pelacakan</div>
-                  )}
+                      </div>) : <div style={{
+              textAlign: 'center',
+              color: '#94a3b8',
+              fontSize: 13,
+              padding: '20px 0'
+            }}>Belum ada riwayat pelacakan</div>}
                 </div>
-              </div>
-            )}
+              </div>}
           </div>
-        </div>
-      )}
+        </div>}
 
 
       <style>{`
@@ -985,6 +1090,5 @@ export default function RestockRequest() {
           .cart-area { width: 320px; }
         }
       `}</style>
-    </div>
-  );
+    </div>;
 }

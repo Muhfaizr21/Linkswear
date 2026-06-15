@@ -15,10 +15,11 @@ func SeedVariantProducts(db *gorm.DB) {
 
 	var supplier models.Supplier
 	db.First(&supplier)
-	supplierID := supplier.ID
-	if supplierID == "" {
-		supplierID = uuid.New().String()
+	supID := supplier.ID
+	if supID == "" {
+		supID = uuid.New().String()
 	}
+	supplierID := &supID
 
 	// Pastikan kategori ada
 	cats := []string{"Skincare", "Digital", "Bundle", "Afiliasi"}

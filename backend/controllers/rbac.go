@@ -283,7 +283,7 @@ func (rc *RBACController) ToggleAdminStatus(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	if (user.Email == "admin@linkswear.id" || user.Email == "superadmin@linkswear.id") && input.Status != "active" {
+	if user.ID == models.AdminID && input.Status != "active" {
 		utils.JSONError(w, http.StatusForbidden, "Akun superadmin utama tidak dapat dinonaktifkan")
 		return
 	}
@@ -315,8 +315,7 @@ func (rc *RBACController) DeleteAdmin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Protect the default superadmin
-	if user.Email == "admin@linkswear.id" || user.Email == "superadmin@linkswear.id" {
+	if user.ID == models.AdminID {
 		utils.JSONError(w, http.StatusForbidden, "Akun superadmin utama tidak dapat dihapus")
 		return
 	}

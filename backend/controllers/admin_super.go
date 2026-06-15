@@ -142,7 +142,7 @@ func (ac *AdminController) GetUsers(w http.ResponseWriter, r *http.Request) {
 		sort = "name"
 	}
 
-	query := baseQuery.Preload("Profile")
+	query := baseQuery.Preload("Profile").Preload("Affiliate")
 	order := "users.created_at DESC"
 	if sort == "oldest" {
 		order = "users.created_at ASC"
@@ -195,61 +195,94 @@ func (ac *AdminController) GetUserDownlines(w http.ResponseWriter, r *http.Reque
 	})
 }
 
+type downlineNode struct {
+	ID       string    `json:"id"`
+	UserID   string    `json:"user_id"`
+	RefCode  string    `json:"ref_code"`
+	Status   string    `json:"status"`
+	FullName string    `json:"full_name"`
+	Email    string    `json:"email"`
+	Avatar   *string   `json:"avatar_url"`
+	JoinedAt time.Time `json:"joined_at"`
+	TierName string    `json:"tier_name"`
+	Earnings float64   `json:"total_earned"`
+	Level    int       `json:"level"`
+	UplineID *string   `json:"-"`
+}
+
 func (ac *AdminController) fetchDownlineTree(uplineID string, currentLevel, maxLevel int) []map[string]interface{} {
-	if currentLevel > maxLevel {
+	var all []downlineNode
+	ac.DB.Raw(`
+		WITH RECURSIVE downlines AS (
+			SELECT am.id, am.user_id, am.ref_code, am.status, up.full_name, u.email, up.avatar_url,
+			       am.created_at AS joined_at, COALESCE(mt.name, '') AS tier_name, am.total_earned AS earnings,
+			       1 AS level, am.upline_id
+			FROM affiliate_members am
+			JOIN users u ON u.id = am.user_id
+			JOIN user_profiles up ON up.user_id = u.id
+			LEFT JOIN membership_tiers mt ON mt.id = am.membership_tier_id
+			WHERE am.upline_id = ?
+			UNION ALL
+			SELECT am.id, am.user_id, am.ref_code, am.status, up.full_name, u.email, up.avatar_url,
+			       am.created_at AS joined_at, COALESCE(mt.name, '') AS tier_name, am.total_earned AS earnings,
+			       d.level + 1, am.upline_id
+			FROM affiliate_members am
+			JOIN users u ON u.id = am.user_id
+			JOIN user_profiles up ON up.user_id = u.id
+			LEFT JOIN membership_tiers mt ON mt.id = am.membership_tier_id
+			INNER JOIN downlines d ON d.id = am.upline_id
+			WHERE d.level < ?
+		)
+		SELECT * FROM downlines ORDER BY level, full_name
+	`, uplineID, maxLevel).Scan(&all)
+
+	if len(all) == 0 {
 		return nil
 	}
 
-	type DownlineData struct {
-		ID       string    `json:"id"`
-		UserID   string    `json:"user_id"`
-		RefCode  string    `json:"ref_code"`
-		Status   string    `json:"status"`
-		FullName string    `json:"full_name"`
-		Email    string    `json:"email"`
-		Avatar   *string   `json:"avatar_url"`
-		JoinedAt time.Time `json:"joined_at"`
-		TierName string    `json:"tier_name"`
-		Earnings float64   `json:"total_earned"`
-	}
-	var downlines []DownlineData
-
-	ac.DB.Raw(`
-		SELECT am.id, am.user_id, am.ref_code, am.status, up.full_name, u.email, up.avatar_url, am.created_at as joined_at, mt.name as tier_name, am.total_earned as earnings
-		FROM affiliate_members am
-		JOIN users u ON u.id = am.user_id
-		JOIN user_profiles up ON up.user_id = u.id
-		LEFT JOIN membership_tiers mt ON mt.id = am.membership_tier_id
-		WHERE am.upline_id = ?
-	`, uplineID).Scan(&downlines)
-
-	result := []map[string]interface{}{}
-	for _, d := range downlines {
-		node := map[string]interface{}{
-			"id":           d.ID,
-			"user_id":      d.UserID,
-			"ref_code":     d.RefCode,
-			"status":       d.Status,
-			"full_name":    d.FullName,
-			"email":        d.Email,
-			"avatar_url":   d.Avatar,
-			"joined_at":    d.JoinedAt,
-			"tier_name":    d.TierName,
-			"total_earned": d.Earnings,
-			"level":        currentLevel,
+	childrenOf := make(map[string][]downlineNode)
+	for _, n := range all {
+		uid := ""
+		if n.UplineID != nil {
+			uid = *n.UplineID
 		}
-
-		children := ac.fetchDownlineTree(d.ID, currentLevel+1, maxLevel)
-		if children != nil {
-			node["downlines"] = children
-			node["downline_count"] = len(children)
-		} else {
-			node["downline_count"] = 0
-		}
-		result = append(result, node)
+		childrenOf[uid] = append(childrenOf[uid], n)
 	}
 
-	return result
+	var build func(parentID string, parentLevel int) []map[string]interface{}
+	build = func(parentID string, parentLevel int) []map[string]interface{} {
+		children := childrenOf[parentID]
+		if len(children) == 0 {
+			return nil
+		}
+		res := []map[string]interface{}{}
+		for _, c := range children {
+			node := map[string]interface{}{
+				"id":           c.ID,
+				"user_id":      c.UserID,
+				"ref_code":     c.RefCode,
+				"status":       c.Status,
+				"full_name":    c.FullName,
+				"email":        c.Email,
+				"avatar_url":   c.Avatar,
+				"joined_at":    c.JoinedAt,
+				"tier_name":    c.TierName,
+				"total_earned": c.Earnings,
+				"level":        c.Level,
+			}
+			sub := build(c.ID, c.Level+1)
+			if sub != nil {
+				node["downlines"] = sub
+				node["downline_count"] = len(sub)
+			} else {
+				node["downline_count"] = 0
+			}
+			res = append(res, node)
+		}
+		return res
+	}
+
+	return build(uplineID, currentLevel)
 }
 
 // PUT /api/admin/users/update
@@ -260,14 +293,17 @@ func (ac *AdminController) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		UserID           string `json:"user_id"`
-		Status           string `json:"status"` // active, suspended, banned
-		Role             string `json:"role"`
-		Phone            string `json:"phone"`
-		AdminRole        string `json:"admin_role"`
-		AdminPermissions string `json:"admin_permissions"`
+		UserID     string  `json:"user_id"`
+		Status     string  `json:"status"`
+		Role       string  `json:"role"`
+		Phone      string  `json:"phone"`
+		AdminRole  string  `json:"admin_role"`
+		UplineCode *string `json:"upline_code"`
 	}
-	json.NewDecoder(r.Body).Decode(&req)
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 
 	updates := map[string]interface{}{}
 	if req.Status != "" {
@@ -283,18 +319,14 @@ func (ac *AdminController) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		var nilStr *string
 		updates["phone"] = nilStr
 	}
-	if req.AdminRole != "" {
-		updates["admin_role"] = req.AdminRole
-	}
-	if req.AdminPermissions != "" {
-		updates["admin_permissions"] = req.AdminPermissions
-	}
-
 	ac.DB.Model(&models.User{}).Where("id = ?", req.UserID).Updates(updates)
 
 	// [Auto-Bootstrap] Buatkan record terkait jika role berubah
 	var user models.User
-	ac.DB.Preload("Profile").First(&user, "id = ?", req.UserID)
+	if err := ac.DB.Preload("Profile").First(&user, "id = ?", req.UserID).Error; err != nil {
+		utils.JSONError(w, http.StatusNotFound, "User tidak ditemukan")
+		return
+	}
 	userName := "User"
 	if user.Profile.FullName != "" {
 		userName = user.Profile.FullName
@@ -344,8 +376,54 @@ func (ac *AdminController) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ac.Audit.Log(adminID, "update_user", "user", req.UserID,
-		fmt.Sprintf("status=%s role=%s admin_role=%s", req.Status, req.Role, req.AdminRole),
+		fmt.Sprintf("status=%s role=%s", req.Status, req.Role),
 		r.RemoteAddr)
+
+	// [Upline Update]
+	if req.UplineCode != nil {
+		var aff models.AffiliateMember
+		if err := ac.DB.First(&aff, "user_id = ?", req.UserID).Error; err == nil {
+			oldUplineID := aff.UplineID
+			newUplineCode := *req.UplineCode
+
+			var newUplineID *string
+			if newUplineCode != "" {
+				var upline models.AffiliateMember
+				if err := ac.DB.First(&upline, "ref_code = ?", newUplineCode).Error; err == nil {
+					newUplineID = &upline.ID
+				}
+			}
+
+			oldID := ""
+			if oldUplineID != nil {
+				oldID = *oldUplineID
+			}
+			newID := ""
+			if newUplineID != nil {
+				newID = *newUplineID
+			}
+
+			if oldID != newID {
+				if newID != aff.ID { // Cegah diri sendiri jadi upline
+					aff.UplineID = newUplineID
+					if newUplineCode == "" {
+						aff.UplineCode = ""
+					} else {
+						aff.UplineCode = newUplineCode
+					}
+					ac.DB.Save(&aff)
+
+					affSvc := services.NewAffiliateService(ac.DB, ac.Notif)
+					if oldID != "" {
+						go affSvc.UpdateUplineSnapshotsRecursive(oldID)
+					}
+					if newID != "" {
+						go affSvc.UpdateUplineSnapshotsRecursive(newID)
+					}
+				}
+			}
+		}
+	}
 
 	utils.JSONResponse(w, http.StatusOK, map[string]string{"status": "success"})
 }
@@ -568,7 +646,10 @@ func (ac *AdminController) VerifyMerchant(w http.ResponseWriter, r *http.Request
 		MerchantID string `json:"merchant_id"`
 		Verified   bool   `json:"verified"`
 	}
-	json.NewDecoder(r.Body).Decode(&req)
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 	ac.DB.Model(&models.Merchant{}).Where("id = ?", req.MerchantID).Update("is_verified", req.Verified)
 	ac.Audit.Log(adminID, "verify_merchant", "merchant", req.MerchantID,
 		fmt.Sprintf("verified=%v", req.Verified), r.RemoteAddr)
@@ -1196,10 +1277,10 @@ func (ac *AdminController) ProcessAffiliateWithdrawal(w http.ResponseWriter, r *
 
 	err := ac.DB.Transaction(func(tx *gorm.DB) error {
 		var wd models.AffiliateWithdrawal
-		if err := tx.First(&wd, "id = ?", req.ID).Error; err != nil {
+		if err := tx.Set("gorm:query_option", "FOR UPDATE").First(&wd, "id = ?", req.ID).Error; err != nil {
 			return fmt.Errorf("withdrawal tidak ditemukan")
 		}
-		if wd.Status != "pending" && wd.Status != "processed" {
+		if wd.Status != "pending" {
 			return fmt.Errorf("withdrawal sudah diproses sebelumnya")
 		}
 		wd.Status = newStatus
@@ -1709,7 +1790,10 @@ func (ac *AdminController) ModerateProduct(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var prod models.Product
-	ac.DB.First(&prod, "id = ?", req.ID)
+	if err := ac.DB.First(&prod, "id = ?", req.ID).Error; err != nil {
+		utils.JSONError(w, http.StatusNotFound, "Produk tidak ditemukan")
+		return
+	}
 	ac.DB.Table("products").Where("id = ?", req.ID).Update("status", req.Status)
 
 	// Notify Merchants who have this in inventory
@@ -1830,6 +1914,7 @@ func (ac *AdminController) BulkDeleteProducts(w http.ResponseWriter, r *http.Req
 			tx.Unscoped().Where("product_id = ?", id).Delete(&models.ProductVariant{})
 			tx.Unscoped().Where("product_id = ?", id).Delete(&models.Inventory{})
 			tx.Unscoped().Where("product_id = ?", id).Delete(&models.ProductTierCommission{})
+			tx.Unscoped().Where("product_id = ?", id).Delete(&models.Wishlist{})
 			// Delete main product
 			if err := tx.Unscoped().Delete(&models.Product{}, "id = ?", id).Error; err != nil {
 				return err
@@ -1867,6 +1952,10 @@ func (ac *AdminController) AddProduct(w http.ResponseWriter, r *http.Request) {
 	}
 	if p.MerchantCommissionPresetID != nil && *p.MerchantCommissionPresetID == "" {
 		p.MerchantCommissionPresetID = nil
+	}
+	if p.SupplierID == nil || *p.SupplierID == "" {
+		utils.JSONError(w, http.StatusBadRequest, "supplier_id is required")
+		return
 	}
 	if p.ShippingClassID != nil && *p.ShippingClassID == 0 {
 		p.ShippingClassID = nil
@@ -1944,7 +2033,7 @@ func (ac *AdminController) AddProduct(w http.ResponseWriter, r *http.Request) {
 	}
 
 	db := ac.DB
-	if p.SupplierID == "" {
+	if p.SupplierID == nil || *p.SupplierID == "" {
 		db = db.Omit("supplier_id")
 	}
 
@@ -2550,7 +2639,7 @@ func (ac *AdminController) UpdateOrderStatus(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Audit Trail (Req 9) - Fix: Split host from port for inet type
-	adminID := "00000000-0000-0000-0000-000000000001"
+	adminID := models.AdminID
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
 	if ip == "" {
 		ip = r.RemoteAddr
@@ -2639,7 +2728,10 @@ func (ac *AdminController) ManageCommissions(w http.ResponseWriter, r *http.Requ
 	}
 	if r.Method == http.MethodPost || r.Method == http.MethodPut {
 		var comm models.CategoryCommission
-		json.NewDecoder(r.Body).Decode(&comm)
+		if err := json.NewDecoder(r.Body).Decode(&comm); err != nil {
+			utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+			return
+		}
 		ac.DB.Save(&comm)
 		ac.Audit.Log(r.Context().Value("user_id").(string), "upsert_commission", "category_commission",
 			fmt.Sprintf("%d", comm.ID), fmt.Sprintf("cat=%s fee=%.4f", comm.CategoryName, comm.FeePercent),
@@ -2686,7 +2778,10 @@ func (ac *AdminController) ManageMerchantCommissions(w http.ResponseWriter, r *h
 	}
 	if r.Method == http.MethodPost || r.Method == http.MethodPut {
 		var comm models.MerchantCommission
-		json.NewDecoder(r.Body).Decode(&comm)
+		if err := json.NewDecoder(r.Body).Decode(&comm); err != nil {
+			utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+			return
+		}
 		ac.DB.Save(&comm)
 		ac.Audit.Log(r.Context().Value("user_id").(string), "upsert_merchant_commission", "merchant_commission",
 			comm.MerchantID, fmt.Sprintf("fee=%.4f", comm.FeePercent), r.RemoteAddr)
@@ -2790,7 +2885,10 @@ func (ac *AdminController) ManageCommissionPresets(w http.ResponseWriter, r *htt
 	}
 	if r.Method == http.MethodPost || r.Method == http.MethodPut {
 		var preset models.CommissionPreset
-		json.NewDecoder(r.Body).Decode(&preset)
+		if err := json.NewDecoder(r.Body).Decode(&preset); err != nil {
+			utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+			return
+		}
 		ac.DB.Save(&preset)
 		ac.Audit.Log(r.Context().Value("user_id").(string), "upsert_commission_preset", "commission_preset",
 			preset.ID, preset.Name, r.RemoteAddr)
@@ -2917,11 +3015,15 @@ func (ac *AdminController) ProcessPayout(w http.ResponseWriter, r *http.Request)
 		Status   string `json:"status"`
 		Note     string `json:"note"`
 	}
-	json.NewDecoder(r.Body).Decode(&req)
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 
 	adminID, _ := r.Context().Value("user_id").(string)
 	if adminID == "" {
-		adminID = models.AdminID
+		utils.JSONError(w, http.StatusUnauthorized, "Unauthorized")
+		return
 	}
 
 	err := ac.DB.Transaction(func(tx *gorm.DB) error {
@@ -2930,8 +3032,12 @@ func (ac *AdminController) ProcessPayout(w http.ResponseWriter, r *http.Request)
 
 		if req.Type == "affiliate" {
 			var wd models.AffiliateWithdrawal
-			if err := tx.First(&wd, "id = ?", req.PayoutID).Error; err != nil {
+			if err := tx.Set("gorm:query_option", "FOR UPDATE").First(&wd, "id = ?", req.PayoutID).Error; err != nil {
 				return fmt.Errorf("affiliate withdrawal not found")
+			}
+			// [Bug Fix #5] Cegah double-process: hanya proses jika masih pending/processed
+			if wd.Status != "pending" && wd.Status != "processed" {
+				return fmt.Errorf("withdrawal sudah diproses sebelumnya (status: %s)", wd.Status)
 			}
 
 			// [CRITICAL FIX] Get UserID from AffiliateMember
@@ -3111,7 +3217,10 @@ func (ac *AdminController) GetAttributes(w http.ResponseWriter, r *http.Request)
 
 func (ac *AdminController) UpsertAttribute(w http.ResponseWriter, r *http.Request) {
 	var attr models.Attribute
-	json.NewDecoder(r.Body).Decode(&attr)
+	if err := json.NewDecoder(r.Body).Decode(&attr); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 	if attr.ID == 0 {
 		ac.DB.Create(&attr)
 	} else {
@@ -3179,7 +3288,10 @@ func (ac *AdminController) ToggleLogistic(w http.ResponseWriter, r *http.Request
 		ID     uint `json:"id"`
 		Active bool `json:"active"`
 	}
-	json.NewDecoder(r.Body).Decode(&req)
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 	ac.DB.Model(&models.LogisticChannel{}).Where("id = ?", req.ID).Update("is_active", req.Active)
 	ac.Audit.Log(r.Context().Value("user_id").(string), "toggle_logistic", "logistic", fmt.Sprintf("%d", req.ID), fmt.Sprintf("active=%v", req.Active), r.RemoteAddr)
 	utils.JSONResponse(w, http.StatusOK, map[string]string{"status": "success"})
@@ -3238,8 +3350,12 @@ func (ac *AdminController) ArbitrateDispute(w http.ResponseWriter, r *http.Reque
 
 	err := ac.DB.Transaction(func(tx *gorm.DB) error {
 		var dispute models.Dispute
-		if err := tx.First(&dispute, req.ID).Error; err != nil {
+		if err := tx.Set("gorm:query_option", "FOR UPDATE").First(&dispute, req.ID).Error; err != nil {
 			return err
+		}
+
+		if dispute.Status != "pending" {
+			return fmt.Errorf("dispute sudah diproses sebelumnya (status: %s)", dispute.Status)
 		}
 
 		// Update Dispute status
@@ -3253,31 +3369,17 @@ func (ac *AdminController) ArbitrateDispute(w http.ResponseWriter, r *http.Reque
 
 		// Jika Refund Disetujui, tarik uang dari Merchant
 		if req.Status == "refund_approved" {
-			finance := services.NewFinanceService(ac.DB)
-			desc := fmt.Sprintf("Refund Sengketa: %s", dispute.OrderID)
+			finance := services.NewFinanceService(tx)
 
-			// [CRITICAL FIX] Get UserID from Merchant
-			var merchant models.Merchant
-			if err := tx.First(&merchant, "id = ?", dispute.MerchantID).Error; err != nil {
+			// Reverse seluruh distribusi dana (merchant + affiliate)
+			if err := finance.ReverseDistribution(tx, dispute.OrderID); err != nil {
 				return err
-			}
-
-			// Deduct from merchant pending/balance
-			if err := finance.ProcessTransaction(tx, merchant.UserID, models.WalletMerchant, models.TxRefundDeduction, dispute.Amount, fmt.Sprintf("%d", dispute.ID), "dispute", desc, nil); err != nil {
-				return err
-			}
-
-			// [Audit Fix] Batalkan Komisi Affiliate agar tidak terjadi kebocoran dana
-			affiliateService := services.NewAffiliateService(ac.DB, ac.Notif)
-			if err := affiliateService.CancelCommission(dispute.OrderID); err != nil {
-				log.Printf("⚠️ Gagal membatalkan komisi affiliate: %v", err)
-				// Tetap lanjut, jangan batalkan refund hanya karena notif/log gagal
 			}
 
 			// Update Order status to Refunded
 			tx.Table("orders").Where("id = ?", dispute.OrderID).Update("status", "refunded")
 		} else if req.Status == "rejected" {
-			finance := services.NewFinanceService(ac.DB)
+			finance := services.NewFinanceService(tx)
 			desc := fmt.Sprintf("Sengketa Ditolak, Dana Diteruskan: %s", dispute.OrderID)
 
 			// [CRITICAL FIX] Get UserID from Merchant
@@ -3317,7 +3419,10 @@ func (ac *AdminController) GetVouchers(w http.ResponseWriter, r *http.Request) {
 
 func (ac *AdminController) UpsertVoucher(w http.ResponseWriter, r *http.Request) {
 	var v models.Voucher
-	json.NewDecoder(r.Body).Decode(&v)
+	if err := json.NewDecoder(r.Body).Decode(&v); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 	if v.ID == 0 {
 		ac.DB.Create(&v)
 	} else {
@@ -3357,7 +3462,10 @@ func (ac *AdminController) GetRegions(w http.ResponseWriter, r *http.Request) {
 
 func (ac *AdminController) UpsertRegion(w http.ResponseWriter, r *http.Request) {
 	var reg models.Region
-	json.NewDecoder(r.Body).Decode(&reg)
+	if err := json.NewDecoder(r.Body).Decode(&reg); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 	ac.DB.Save(&reg)
 	ac.Audit.Log(r.Context().Value("user_id").(string), "upsert_region", "region", fmt.Sprintf("%d", reg.ID), reg.Name, r.RemoteAddr)
 	utils.JSONResponse(w, http.StatusOK, reg)
@@ -3418,7 +3526,10 @@ func (ac *AdminController) PayoutSettings(w http.ResponseWriter, r *http.Request
 	}
 	if r.Method == http.MethodPost {
 		var configs []models.PlatformConfig
-		json.NewDecoder(r.Body).Decode(&configs)
+		if err := json.NewDecoder(r.Body).Decode(&configs); err != nil {
+			utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+			return
+		}
 		for _, cfg := range configs {
 			ac.DB.Where("key = ?", cfg.Key).
 				Assign(models.PlatformConfig{Value: cfg.Value}).
@@ -4094,6 +4205,13 @@ func (ac *AdminController) ExportReport(w http.ResponseWriter, r *http.Request) 
 	w.Header().Set("Content-Type", "text/csv")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=linkswear_report_%s.csv", time.Now().Format("20060102_150405")))
 
+	sanitize := func(s string) string {
+		if len(s) > 0 && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@') {
+			return "'" + s
+		}
+		return s
+	}
+
 	writer := csv.NewWriter(w)
 	defer writer.Flush()
 
@@ -4127,12 +4245,12 @@ func (ac *AdminController) ExportReport(w http.ResponseWriter, r *http.Request) 
 	writer.Write([]string{"Payout ID", "Merchant ID", "Amount", "Bank Name", "Account Number", "Account Name", "Requested At"})
 	for _, p := range payouts {
 		writer.Write([]string{
-			p.ID,
-			p.MerchantID,
+			sanitize(p.ID),
+			sanitize(p.MerchantID),
 			fmt.Sprintf("Rp %.2f", p.Amount),
-			p.BankName,
-			p.BankAccountNumber,
-			p.BankAccountName,
+			sanitize(p.BankName),
+			sanitize(p.BankAccountNumber),
+			sanitize(p.BankAccountName),
 			p.RequestedAt.Format("2006-01-02 15:04:05"),
 		})
 	}
@@ -4146,9 +4264,9 @@ func (ac *AdminController) ExportReport(w http.ResponseWriter, r *http.Request) 
 	writer.Write([]string{"Order ID", "Grand Total", "Status", "Created At"})
 	for _, o := range recentOrders {
 		writer.Write([]string{
-			o.ID,
+			sanitize(o.ID),
 			fmt.Sprintf("Rp %.2f", o.GrandTotal),
-			o.Status,
+			sanitize(o.Status),
 			o.CreatedAt.Format("2006-01-02 15:04:05"),
 		})
 	}
@@ -4193,9 +4311,15 @@ func (ac *AdminController) GetBlogs(w http.ResponseWriter, r *http.Request) {
 		if order == "" {
 			order = "asc"
 		}
-		// Basic sanitization
-		sortField = strings.ReplaceAll(sortField, ";", "")
-		order = strings.ReplaceAll(order, ";", "")
+		// [Bug Fix #2] Whitelist sort fields — cegah SQL injection via ORDER BY
+		allowedSorts := map[string]bool{"title": true, "created_at": true, "updated_at": true, "category": true, "views": true}
+		allowedOrders := map[string]bool{"asc": true, "desc": true}
+		if !allowedSorts[sortField] {
+			sortField = "created_at"
+		}
+		if !allowedOrders[order] {
+			order = "desc"
+		}
 		query = query.Order(sortField + " " + order)
 	} else {
 		query = query.Order("created_at DESC")
@@ -4311,7 +4435,10 @@ func (ac *AdminController) ManageBanners(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var b models.Banner
-	json.NewDecoder(r.Body).Decode(&b)
+	if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 	ac.DB.Save(&b)
 	ac.Audit.Log(r.Context().Value("user_id").(string), "upsert_banner", "banner", fmt.Sprintf("%d", b.ID), b.Title, r.RemoteAddr)
 	utils.JSONResponse(w, http.StatusOK, b)
@@ -4426,7 +4553,10 @@ func (ac *AdminController) MarkNotificationRead(w http.ResponseWriter, r *http.R
 	var req struct {
 		ID string `json:"id"`
 	}
-	json.NewDecoder(r.Body).Decode(&req)
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
 	if req.ID == "" {
 		ac.Notif.MarkAllAsRead("", "admin")
 	} else {
@@ -4706,15 +4836,25 @@ func (ac *AdminController) POSCheckout(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Update Merchant Groups and create OrderItems
+		financeSvc := services.NewFinanceService(tx)
 		for _, mg := range merchantGroups {
 			tx.Save(mg)
 
-			// Add to Merchant Balance
-			tx.Model(&models.Merchant{}).Where("id = ?", mg.MerchantID).
-				Updates(map[string]interface{}{
-					"balance":     gorm.Expr("balance + ?", mg.MerchantPayout),
-					"total_sales": gorm.Expr("total_sales + ?", mg.Subtotal),
-				})
+			// [Bug Fix #4] Catat wallet transaction untuk merchant payout
+			if mg.MerchantPayout > 0 {
+				merchantDesc := fmt.Sprintf("POS Penjualan: %s", mg.MerchantID[:8])
+				if err := financeSvc.ProcessTransaction(tx, mg.MerchantID, models.WalletMerchant, models.TxSaleRevenue, mg.MerchantPayout, order.ID, "order", merchantDesc, nil); err != nil {
+					return err
+				}
+			}
+		}
+
+		// Catat penerimaan ke Admin wallet
+		if grandTotal > 0 {
+			adminDesc := fmt.Sprintf("POS Pembayaran: #%s", orderNumber)
+			if err := financeSvc.ProcessTransaction(tx, models.PusatID, models.WalletAdmin, models.TxSaleRevenue, grandTotal, order.ID, "order", adminDesc, nil); err != nil {
+				return err
+			}
 		}
 
 		for _, oi := range orderItems {
@@ -5516,6 +5656,8 @@ func (ac *AdminController) DeleteProductVariant(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// [Bug Fix #10] Hapus juga inventory records yang orphan
+	ac.DB.Where("product_variant_id = ?", id).Delete(&models.Inventory{})
 	if err := ac.DB.Where("id = ?", id).Delete(&models.ProductVariant{}).Error; err != nil {
 		utils.JSONError(w, http.StatusInternalServerError, "Gagal menghapus varian")
 		return
@@ -5527,14 +5669,40 @@ func (ac *AdminController) DeleteProductVariant(w http.ResponseWriter, r *http.R
 
 // STUBS FOR MISSING FUNCTIONS
 func (ac *AdminController) GetEligibleUplines(w http.ResponseWriter, r *http.Request) {
-	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{"data": []interface{}{}})
+	type UplineData struct {
+		Email    string `json:"email"`
+		RefCode  string `json:"ref_code"`
+		FullName string `json:"full_name"`
+	}
+
+	var uplines []UplineData
+
+	err := ac.DB.Table("affiliate_members").
+		Select("users.email, affiliate_members.ref_code, user_profiles.full_name").
+		Joins("JOIN users ON users.id = affiliate_members.user_id").
+		Joins("JOIN user_profiles ON user_profiles.user_id = users.id").
+		Where("affiliate_members.status = ?", "active").
+		Scan(&uplines).Error
+
+	if err != nil {
+		utils.JSONResponse(w, http.StatusInternalServerError, map[string]interface{}{
+			"status":  "error",
+			"message": "Gagal mengambil data upline",
+		})
+		return
+	}
+
+	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
+		"status": "success",
+		"data":   uplines,
+	})
 }
 func (ac *AdminController) GetMerchantStockOverview(w http.ResponseWriter, r *http.Request) {
 	search := r.URL.Query().Get("search")
 	filter := r.URL.Query().Get("filter")
 
 	var merchants []models.Merchant
-	query := ac.DB.Model(&models.Merchant{}).Where("id <> ?", "00000000-0000-0000-0000-000000000000")
+	query := ac.DB.Model(&models.Merchant{}).Where("id <> ?", models.PusatID)
 	if search != "" {
 		like := "%" + strings.ToLower(search) + "%"
 		query = query.Where("store_name ILIKE ?", like)
@@ -5760,6 +5928,45 @@ func (ac *AdminController) AddFakeReview(w http.ResponseWriter, r *http.Request)
 	// 3. Create dummy Order and OrderItem (due to NOT NULL constraints in DB)
 	orderID := uuid.New().String()
 	orderItemID := uuid.New().String()
+	orderNumber := fmt.Sprintf("REVIEW-%s", uuid.New().String()[:8])
+	order := models.Order{
+		ID:          orderID,
+		OrderNumber: orderNumber,
+		BuyerID:     &buyerID,
+		OrderType:   "online",
+		Subtotal:    0,
+		GrandTotal:  0,
+		Status:      "completed",
+	}
+	if err := ac.DB.Create(&order).Error; err != nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to create dummy order: "+err.Error())
+		return
+	}
+	merchantGroup := models.OrderMerchantGroup{
+		OrderID:    orderID,
+		MerchantID: merchantID,
+		Status:     "completed",
+	}
+	if err := ac.DB.Create(&merchantGroup).Error; err != nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to create merchant group: "+err.Error())
+		return
+	}
+	orderItem := models.OrderItem{
+		ID:                   orderItemID,
+		OrderID:              orderID,
+		OrderMerchantGroupID: merchantGroup.ID,
+		MerchantID:           merchantID,
+		ProductID:            req.ProductID,
+		ProductName:          product.Name,
+		Quantity:             1,
+		UnitPrice:            0,
+		Subtotal:             0,
+		MerchantAmount:       0,
+	}
+	if err := ac.DB.Create(&orderItem).Error; err != nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to create dummy order item: "+err.Error())
+		return
+	}
 
 	// 4. Create the Review
 	review := models.Review{
@@ -5875,14 +6082,125 @@ func (ac *AdminController) UpdateReview(w http.ResponseWriter, r *http.Request) 
 	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{"status": "success", "data": review})
 }
 func (ac *AdminController) ConfirmManualPayment(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		OrderID string `json:"order_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+	if req.OrderID == "" {
+		utils.JSONError(w, http.StatusBadRequest, "Order ID wajib diisi")
+		return
+	}
+
+	var order models.Order
+	if err := ac.DB.First(&order, "id = ?", req.OrderID).Error; err != nil {
+		utils.JSONError(w, http.StatusNotFound, "Order tidak ditemukan")
+		return
+	}
+	if order.Status != "pending_payment" {
+		utils.JSONError(w, http.StatusBadRequest, "Status order bukan pending_payment")
+		return
+	}
+
+	orderSvc := services.OrderService{
+		DB:             ac.DB,
+		FinanceService: services.NewFinanceService(ac.DB),
+		Affiliate:      services.NewAffiliateService(ac.DB, ac.Notif),
+		Notification:   ac.Notif,
+		ConfigService:  services.NewConfigService(ac.DB),
+	}
+
+	tx := ac.DB.Begin()
+	if err := orderSvc.CompletePayment(tx, req.OrderID); err != nil {
+		tx.Rollback()
+		utils.JSONError(w, http.StatusInternalServerError, "Gagal memproses pembayaran: "+err.Error())
+		return
+	}
+	tx.Commit()
+
+	ac.Audit.Log(r.Context().Value("user_id").(string), "confirm_manual_payment", "order", req.OrderID, "Manual payment confirmed", r.RemoteAddr)
 	utils.JSONResponse(w, http.StatusOK, map[string]string{"status": "success"})
 }
 func (ac *AdminController) NotifyWishlistUsers(w http.ResponseWriter, r *http.Request) {
-	utils.JSONResponse(w, http.StatusOK, map[string]string{"status": "success"})
+	var req struct {
+		ProductID string `json:"product_id"`
+		Message   string `json:"message"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+	if req.ProductID == "" {
+		utils.JSONError(w, http.StatusBadRequest, "Product ID wajib diisi")
+		return
+	}
+
+	var wishlists []models.Wishlist
+	if err := ac.DB.Where("product_id = ?", req.ProductID).Find(&wishlists).Error; err != nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Gagal mengambil data wishlist")
+		return
+	}
+
+	msg := req.Message
+	if msg == "" {
+		msg = "Produk yang Anda wishlist telah tersedia kembali!"
+	}
+	for _, wl := range wishlists {
+		ac.Notif.Push(wl.BuyerID, "buyer", "wishlist_restock", "Produk Tersedia Kembali", msg, "/products/"+req.ProductID)
+	}
+
+	ac.Audit.Log(r.Context().Value("user_id").(string), "notify_wishlist_users", "product", req.ProductID, fmt.Sprintf("Notified %d users", len(wishlists)), r.RemoteAddr)
+	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{"status": "success", "total_notified": len(wishlists)})
 }
 func (ac *AdminController) BulkToggleLogistics(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		IDs    []uint `json:"ids"`
+		Active bool   `json:"active"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+	if len(req.IDs) == 0 {
+		utils.JSONError(w, http.StatusBadRequest, "ID logistic wajib diisi")
+		return
+	}
+	if err := ac.DB.Model(&models.LogisticChannel{}).Where("id IN ?", req.IDs).Update("is_active", req.Active).Error; err != nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Gagal mengupdate logistic")
+		return
+	}
+	ac.Audit.Log(r.Context().Value("user_id").(string), "bulk_toggle_logistics", "logistic", fmt.Sprintf("%d items", len(req.IDs)), fmt.Sprintf("active=%v", req.Active), r.RemoteAddr)
 	utils.JSONResponse(w, http.StatusOK, map[string]string{"status": "success"})
 }
 func (ac *AdminController) UpdateLogistic(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ID       uint    `json:"id"`
+		Code     string  `json:"code"`
+		Name     string  `json:"name"`
+		IsActive bool    `json:"is_active"`
+		Fee      float64 `json:"fee"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+	updates := map[string]interface{}{}
+	if req.Code != "" {
+		updates["code"] = req.Code
+	}
+	if req.Name != "" {
+		updates["name"] = req.Name
+	}
+	updates["is_active"] = req.IsActive
+	if req.Fee > 0 {
+		updates["fee"] = req.Fee
+	}
+	if err := ac.DB.Model(&models.LogisticChannel{}).Where("id = ?", req.ID).Updates(updates).Error; err != nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Gagal mengupdate logistic")
+		return
+	}
+	ac.Audit.Log(r.Context().Value("user_id").(string), "update_logistic", "logistic", fmt.Sprintf("%d", req.ID), req.Name, r.RemoteAddr)
 	utils.JSONResponse(w, http.StatusOK, map[string]string{"status": "success"})
 }

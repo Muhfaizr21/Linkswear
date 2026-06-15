@@ -634,34 +634,43 @@ func recoverMiddleware(next http.Handler) http.Handler {
 }
 
 func CorsMiddleware(next http.Handler) http.Handler {
-	// Build allowed origins from environment (supports comma-separated list)
-	frontendURL := os.Getenv("FRONTEND_URL")
-	if frontendURL == "" {
-		frontendURL = "http://localhost:5173"
-	}
-	allowedOrigins := map[string]bool{
-		"http://localhost:5173": true,
-		"http://localhost:3000": true,
-	}
-	for _, origin := range strings.Split(frontendURL, ",") {
+	frontendURLs := os.Getenv("FRONTEND_URL")
+	allowedOrigins := map[string]bool{}
+	for _, origin := range strings.Split(frontendURLs, ",") {
 		origin = strings.TrimSpace(origin)
 		if origin != "" {
 			allowedOrigins[origin] = true
 		}
 	}
+	// Tambahan origins dari env CORS_ORIGINS (comma-separated)
+	corsOrigins := os.Getenv("CORS_ORIGINS")
+	for _, origin := range strings.Split(corsOrigins, ",") {
+		origin = strings.TrimSpace(origin)
+		if origin != "" {
+			allowedOrigins[origin] = true
+		}
+	}
+	corsMethods := os.Getenv("CORS_METHODS")
+	if corsMethods == "" {
+		corsMethods = "GET, POST, PUT, DELETE, OPTIONS"
+	}
+	corsHeaders := os.Getenv("CORS_HEADERS")
+	if corsHeaders == "" {
+		corsHeaders = "Content-Type, Authorization"
+	}
+	devMode := os.Getenv("APP_ENV") != "production"
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		// Allow any localhost port dynamically (e.g. 5173, 5174, 3000) or any specifically allowed origin
-		isLocalhost := strings.HasPrefix(origin, "http://localhost:") || strings.HasPrefix(origin, "http://127.0.0.1:")
-		if allowedOrigins[origin] || isLocalhost {
+		if allowedOrigins[origin] {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Vary", "Origin")
+		} else if devMode && origin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
 		}
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, ngrok-skip-browser-warning")
-		// Bypass ngrok interstitial for API responses
-		w.Header().Set("ngrok-skip-browser-warning", "true")
+		w.Header().Set("Access-Control-Allow-Methods", corsMethods)
+		w.Header().Set("Access-Control-Allow-Headers", corsHeaders)
 		if r.Method == "OPTIONS" {
 			w.WriteHeader(http.StatusOK)
 			return

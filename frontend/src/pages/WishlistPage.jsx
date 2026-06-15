@@ -1,21 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BUYER_API_BASE, fetchJson, formatImage } from '../lib/api';
-
 export default function WishlistPage() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [acting, setActing] = useState(null);
-
   const loadItems = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const d = await fetchJson(`${BUYER_API_BASE}/wishlist`);
       // Standardizing data access
-      const products = Array.isArray(d) ? d : (d.data || d.products || []);
+      const products = Array.isArray(d) ? d : d.data || d.products || [];
       setItems(products);
     } catch (_err) {
       console.error('Wishlist Fetch Error:', _err);
@@ -26,47 +24,48 @@ export default function WishlistPage() {
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => { loadItems(); }, [loadItems]);
-
-  const handleRemove = async (id) => {
-    if (!window.confirm('Hapus produk ini dari wishlist?')) return;
+  useEffect(() => {
+    loadItems();
+  }, [loadItems]);
+  const handleRemove = async id => {
+    if (!(await window.appConfirm('Hapus produk ini dari wishlist?'))) return;
     try {
-      await fetchJson(`${BUYER_API_BASE}/wishlist/remove?product_id=${id}`, { method: 'DELETE' });
+      await fetchJson(`${BUYER_API_BASE}/wishlist/remove?product_id=${id}`, {
+        method: 'DELETE'
+      });
       window.dispatchEvent(new Event('cartUpdate'));
       setItems(prev => prev.filter(x => x.id !== id));
-    } catch (_err) { alert(_err.message); }
+    } catch (_err) {
+      alert(_err.message);
+    }
   };
-
-  const moveToCart = async (p) => {
+  const moveToCart = async p => {
     setActing(p.id);
     try {
       // BUG-09 fix: jika tidak ada variants, kirim null bukan product_id sebagai variantId
       // Backend akan handle sendiri (fallback ke default variant atau skip)
-      const variantId = (p.variants && p.variants.length > 0) ? p.variants[0].id : null;
-      
+      const variantId = p.variants && p.variants.length > 0 ? p.variants[0].id : null;
       await fetchJson(`${BUYER_API_BASE}/cart/move-from-wishlist`, {
         method: 'POST',
         body: JSON.stringify({
           product_id: p.id,
-          product_variant_id: variantId, // null jika tidak ada variant
+          product_variant_id: variantId,
+          // null jika tidak ada variant
           quantity: 1
         })
       });
       window.dispatchEvent(new Event('cartUpdate'));
-      
+
       // Update UI: Remove from list after successful move
       setItems(prev => prev.filter(x => x.id !== p.id));
       window.dispatchEvent(new Event('openCart'));
-    } catch (_err) { 
-      alert(_err.message || 'Gagal memindahkan produk'); 
-    } finally { 
-      setActing(null); 
+    } catch (_err) {
+      alert(_err.message || 'Gagal memindahkan produk');
+    } finally {
+      setActing(null);
     }
   };
-
-  if (loading) return (
-    <main className="min-h-screen bg-[#f6fafe] flex flex-col items-center justify-center p-6 text-center">
+  if (loading) return <main className="min-h-screen bg-[#f6fafe] flex flex-col items-center justify-center p-6 text-center">
        <div className="relative mb-8">
           <div className="w-20 h-20 rounded-2xl bg-white shadow-xl animate-pulse flex items-center justify-center">
              <div className="w-12 h-12 rounded-xl bg-indigo-50 border-2 border-indigo-100 animate-spin"></div>
@@ -77,14 +76,10 @@ export default function WishlistPage() {
        </div>
        <h2 className="text-xl font-bold text-slate-900 mb-2">Sinkronisasi Data...</h2>
        <p className="text-slate-500 text-sm max-w-xs">Kami sedang menyiapkan daftar produk impian Anda dari server premium Linkswear.</p>
-    </main>
-  );
-
+    </main>;
   const hasItems = Array.isArray(items) && items.length > 0;
   const isSyncError = items === null || error;
-
-  return (
-    <main className="min-h-screen bg-[#f6fafe] py-12 md:py-20">
+  return <main className="min-h-screen bg-[#f6fafe] py-12 md:py-20">
       <div className="max-w-6xl mx-auto px-6">
         
         {/* Header Section */}
@@ -105,8 +100,7 @@ export default function WishlistPage() {
         </div>
 
         {/* Empty State or Error State */}
-        {!hasItems ? (
-           <div className="bg-white rounded-[2.5rem] p-16 md:p-24 text-center border-2 border-dashed border-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.02)] fade-in">
+        {!hasItems ? <div className="bg-white rounded-[2.5rem] p-16 md:p-24 text-center border-2 border-dashed border-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.02)] fade-in">
               <div className="relative inline-block mb-10">
                  <div className="text-8xl filter drop-shadow-2xl grayscale opacity-20">💖</div>
                  <div className="absolute inset-0 flex items-center justify-center text-6xl">💖</div>
@@ -116,36 +110,25 @@ export default function WishlistPage() {
                 {isSyncError ? 'Koneksi Terputus' : 'Belum ada wishlist'}
               </h2>
               <p className="text-slate-500 mb-10 max-w-md mx-auto leading-relaxed">
-                {isSyncError 
-                  ? 'Kami mengalami kesulitan saat mengambil data dari server. Pastikan koneksi internet Anda stabil.' 
-                  : 'Cari produk impianmu dan simpan di sini untuk dibeli nanti agar tidak terlewatkan.'}
+                {isSyncError ? 'Kami mengalami kesulitan saat mengambil data dari server. Pastikan koneksi internet Anda stabil.' : 'Cari produk impianmu dan simpan di sini untuk dibeli nanti agar tidak terlewatkan.'}
               </p>
               
-              {isSyncError && (
-                 <div className="mb-8 p-4 bg-red-50 rounded-2xl border border-red-100 inline-flex items-center gap-3 text-red-600 animate-bounce">
+              {isSyncError && <div className="mb-8 p-4 bg-red-50 rounded-2xl border border-red-100 inline-flex items-center gap-3 text-red-600 animate-bounce">
                     <span className="w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
                     <span className="text-xs font-black uppercase tracking-tighter">⚠️ Sinkronisasi Server Gagal</span>
-                 </div>
-              )}
+                 </div>}
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                {isSyncError ? (
-                  <button onClick={loadItems} className="bg-slate-900 text-white px-10 py-4 rounded-2xl font-bold shadow-2xl hover:bg-indigo-600 transition-all active:scale-95">
+                {isSyncError ? <button onClick={loadItems} className="bg-slate-900 text-white px-10 py-4 rounded-2xl font-bold shadow-2xl hover:bg-indigo-600 transition-all active:scale-95">
                     Coba Sinkron Ulang
-                  </button>
-                ) : (
-                  <Link to="/shop" className="bg-indigo-600 text-white px-10 py-4 rounded-2xl font-bold shadow-2xl shadow-indigo-200 hover:bg-indigo-700 hover:-translate-y-1 transition-all active:scale-95">
+                  </button> : <Link to="/shop" className="bg-indigo-600 text-white px-10 py-4 rounded-2xl font-bold shadow-2xl shadow-indigo-200 hover:bg-indigo-700 hover:-translate-y-1 transition-all active:scale-95">
                     Mulai Eksplorasi Produk
-                  </Link>
-                )}
+                  </Link>}
                 <Link to="/" className="text-slate-400 font-bold hover:text-indigo-600 py-4 px-6 transition-colors">Kembali ke Beranda</Link>
               </div>
-           </div>
-        ) : (
-          /* Products Grid (Premium Design) */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 fade-in">
-            {items.map((item) => (
-              <div key={item.id} className="group bg-white rounded-[2rem] border border-slate-100 p-6 shadow-sm hover:shadow-2xl hover:shadow-indigo-500/10 hover:-translate-y-2 transition-all duration-500">
+           </div> : (/* Products Grid (Premium Design) */
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 fade-in">
+            {items.map(item => <div key={item.id} className="group bg-white rounded-[2rem] border border-slate-100 p-6 shadow-sm hover:shadow-2xl hover:shadow-indigo-500/10 hover:-translate-y-2 transition-all duration-500">
                 <div className="relative aspect-square rounded-3xl overflow-hidden bg-slate-50 border border-slate-50 mb-6">
                   <img src={formatImage(item.image)} alt={item.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                   
@@ -181,35 +164,21 @@ export default function WishlistPage() {
                   </div>
 
                   <div className="pt-2">
-                    <button 
-                      onClick={() => moveToCart(item)}
-                      disabled={acting === item.id || item.stock <= 0}
-                      className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-[0.15em] transition-all flex items-center justify-center gap-2 ${item.stock > 0 ? 'bg-slate-900 text-white hover:bg-indigo-600 shadow-xl shadow-slate-200' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}`}
-                    >
-                      {acting === item.id ? (
-                        <i className="bx bx-loader-alt animate-spin text-lg"></i>
-                      ) : (
-                        <><i className="bx bx-shopping-bag text-lg"></i> Beli Sekarang</>
-                      )}
+                    <button onClick={() => moveToCart(item)} disabled={acting === item.id || item.stock <= 0} className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-[0.15em] transition-all flex items-center justify-center gap-2 ${item.stock > 0 ? 'bg-slate-900 text-white hover:bg-indigo-600 shadow-xl shadow-slate-200' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}`}>
+                      {acting === item.id ? <i className="bx bx-loader-alt animate-spin text-lg"></i> : <><i className="bx bx-shopping-bag text-lg"></i> Beli Sekarang</>}
                     </button>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              </div>)}
+          </div>)}
         
         {/* Decorative Footer info */}
-        {hasItems && (
-           <div className="mt-20 text-center border-t border-slate-100 pt-10">
+        {hasItems && <div className="mt-20 text-center border-t border-slate-100 pt-10">
               <p className="text-slate-400 font-bold text-xs uppercase tracking-[0.2em] mb-4">Butuh bantuan mencari sesuatu yang lain?</p>
               <Link to="/shop" className="text-indigo-600 font-black flex items-center justify-center gap-2 hover:gap-4 transition-all">
                 Pencarian Produk Baru <i className="bx bx-right-arrow-alt text-2xl"></i>
               </Link>
-           </div>
-        )}
+           </div>}
       </div>
-    </main>
-  );
+    </main>;
 }
-

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { PUBLIC_API_BASE, fetchJson, formatImage } from '../lib/api';
+import config from '../lib/config';
 
 const CategoryGrid = () => {
   const [categories, setCategories] = useState([]);
@@ -20,31 +21,26 @@ const CategoryGrid = () => {
   if (categories.length === 0) return null;
 
   return (
-    <section className="py-16 bg-white">
+    <section className="py-20 md:py-24 bg-white border-b border-gray-100">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-          <div>
-            <h2 className="text-3xl font-black text-gray-900 leading-tight">Telusuri Berdasarkan Kategori</h2>
-            <p className="text-gray-500 mt-2">Temukan solusi fashion yang tepat untuk setiap kebutuhan kulitmu.</p>
-          </div>
-          <Link to="/shop" className="text-primary font-bold hover:underline">Lihat Semua</Link>
-        </div>
+        <p className="text-xs text-gray-400 tracking-[0.2em] uppercase text-center mb-5">Categories</p>
+        <h2 className="text-2xl md:text-3xl font-bold text-gray-900 text-center mb-14">Telusuri Kategori</h2>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6 md:gap-8">
           {categories.slice(0, 5).map((cat, idx) => (
-            <Link 
-              key={cat.id || idx} 
+            <Link
+              key={cat.id || idx}
               to={`/shop?cat=${cat.name}`}
-              className="group flex flex-col items-center text-center space-y-4"
+              className="group flex flex-col items-center text-center gap-4"
             >
-              <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden bg-slate-50 border border-slate-100 flex items-center justify-center group-hover:border-primary group-hover:shadow-xl group-hover:shadow-primary/10 transition-all duration-500">
-                <img 
-                  src={formatImage(cat.image || `https://images.unsplash.com/photo-1556228720-195a672e8a03?w=200&q=80&sig=${idx}`)} 
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-gray-50 border border-gray-100 group-hover:border-gray-300 transition-colors">
+                <img
+                  src={formatImage(cat.image || config.DEFAULT_IMG)}
                   alt={cat.name}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
-              <span className="font-bold text-gray-800 group-hover:text-primary transition-colors">{cat.name}</span>
+              <span className="text-sm font-medium text-gray-700 group-hover:text-gray-900 transition-colors">{cat.name}</span>
             </Link>
           ))}
         </div>

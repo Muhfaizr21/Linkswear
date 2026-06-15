@@ -25,6 +25,37 @@ const priceRanges = [
   { label: 'Rp1.000.000 - Rp3.000.000', min: 1000000, max: 3000000 },
   { label: 'Di atas Rp3.000.000', min: 3000000, max: Infinity },
 ];
+const getPaginationRange = (current, total) => {
+  const range = [];
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) {
+      range.push(i);
+    }
+  } else {
+    if (current <= 4) {
+      for (let i = 1; i <= 5; i++) {
+        range.push(i);
+      }
+      range.push('...');
+      range.push(total);
+    } else if (current >= total - 3) {
+      range.push(1);
+      range.push('...');
+      for (let i = total - 4; i <= total; i++) {
+        range.push(i);
+      }
+    } else {
+      range.push(1);
+      range.push('...');
+      range.push(current - 1);
+      range.push(current);
+      range.push(current + 1);
+      range.push('...');
+      range.push(total);
+    }
+  }
+  return range;
+};
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -47,6 +78,11 @@ export default function ShopPage() {
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const productsPerPage = 12;
+
+  // Scroll to top when page changes
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentPage]);
 
   // Search State - Synced with URL
   const searchTerm = searchParam || '';
@@ -189,136 +225,80 @@ export default function ShopPage() {
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   return (
-    <main className="bg-gray-50 min-h-screen">
+    <main className="bg-white min-h-screen">
       <SEO
         title={activeCategory === 'Semua' ? "Semua Produk - Linkswear" : `${activeCategory} - Linkswear`}
         description={`Jelajahi koleksi ${activeCategory === 'Semua' ? 'produk Fashion dan Gaya Hidup' : activeCategory} terbaik di Linkswear. Belanja sekarang dengan promo menarik.`}
         type="website"
       />
-      {/* Mobile Sticky Filter & Search Bar */}
-      <div className="lg:hidden relative bg-white/95 backdrop-blur-xl border-b border-gray-100 shadow-sm overflow-hidden">
-        <div className="flex flex-col">
-          {/* Search & Filter Controls */}
-          <div className="flex items-center gap-3 px-4 pt-4 pb-2">
-            <div className="relative flex-1 group">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 material-symbols-outlined text-gray-400 text-lg group-focus-within:text-gray-900 transition-colors">search</span>
-              <input
-                type="text"
-                placeholder="Cari produk..."
-                className="w-full pl-11 pr-10 py-2.5 bg-gray-100/80 border-none rounded-2xl outline-none focus:bg-gray-100 focus:ring-2 focus:ring-gray-200 transition-all text-sm font-medium text-gray-900 placeholder-gray-500"
-                value={searchTerm}
-                onChange={(e) => handleLocalSearch(e.target.value)}
-              />
-              {searchTerm && (
-                <button
-                  onClick={() => handleLocalSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-900 p-1"
-                >
-                  <span className="material-symbols-outlined text-sm font-bold">close</span>
-                </button>
-              )}
-            </div>
+      <div className="lg:hidden border-b border-gray-100 bg-white">
+        <div className="flex items-center gap-3 px-4 pt-3 pb-3">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              placeholder="Cari produk..."
+              className="w-full px-4 py-2.5 border border-gray-200 outline-none focus:border-gray-400 transition-colors text-sm"
+              value={searchTerm}
+              onChange={(e) => handleLocalSearch(e.target.value)}
+            />
+          </div>
+          <button onClick={() => setIsMobileFilterOpen(true)} className="px-4 py-2.5 border border-gray-200 text-sm hover:bg-gray-50 transition-colors">
+            Filter
+          </button>
+        </div>
+        <div className="flex items-center gap-2 px-4 pb-3 overflow-x-auto no-scrollbar">
+          {allCategories.map(cat => (
             <button
-              onClick={() => setIsMobileFilterOpen(true)}
-              className="flex items-center justify-center w-[44px] h-[44px] rounded-2xl bg-gray-900 text-white shadow-md active:scale-95 transition-all flex-shrink-0"
-              aria-label="Filter"
+              key={cat}
+              onClick={() => setActiveCategory(cat)}
+              className={`px-4 py-1.5 text-xs whitespace-nowrap transition-colors border ${activeCategory === cat ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}
             >
-              <span className="material-symbols-outlined text-[20px]">tune</span>
+              {cat}
             </button>
-          </div>
-
-          {/* Category Pills Slider */}
-          <div className="flex items-center gap-2.5 px-4 py-3 overflow-x-auto no-scrollbar scroll-smooth">
-            {allCategories.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-5 py-2 rounded-full text-[12px] font-bold whitespace-nowrap transition-all ${activeCategory === cat
-                    ? 'bg-gray-900 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-900'
-                  }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         <div className="flex flex-col lg:flex-row gap-8">
-          {/* Desktop Sidebar Filter (Hidden on Mobile) */}
           <aside className="hidden lg:block lg:w-64 flex-shrink-0 space-y-6">
-            <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-              <h3 className="font-extrabold text-gray-900 mb-5 flex items-center gap-2 text-sm uppercase tracking-wider">
-                <span className="w-1 h-4 bg-blue-600 rounded-full"></span>
-                Kategori
-              </h3>
+            <div className="border border-gray-100 p-6">
+              <h3 className="font-medium text-gray-900 text-xs uppercase tracking-wider mb-5">Kategori</h3>
               <div className="space-y-1">
                 {allCategories.map(cat => (
-                  <button
-                    key={cat}
-                    onClick={() => setActiveCategory(cat)}
-                    className={`group w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all ${activeCategory === cat
-                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-200'
-                        : 'text-gray-600 hover:bg-gray-50'
-                      }`}
-                  >
-                    <span className={activeCategory === cat ? 'font-bold' : 'font-medium'}>{cat}</span>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-md transition-colors ${activeCategory === cat ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-400 group-hover:bg-gray-200'
-                      }`}>
-                      {cat === 'Semua' ? allProducts.length : allProducts.filter(p => p.category === cat).length}
-                    </span>
+                  <button key={cat} onClick={() => setActiveCategory(cat)}
+                    className={`w-full flex items-center justify-between px-3 py-2 text-sm transition-colors ${activeCategory === cat ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-900'}`}>
+                    <span>{cat}</span>
+                    <span className="text-[10px]">{cat === 'Semua' ? allProducts.length : allProducts.filter(p => p.category === cat).length}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-              <h3 className="font-extrabold text-gray-900 mb-5 flex items-center gap-2 text-sm uppercase tracking-wider">
-                <span className="w-1 h-4 bg-blue-600 rounded-full"></span>
-                Rentang Harga
-              </h3>
+            <div className="border border-gray-100 p-6">
+              <h3 className="font-medium text-gray-900 text-xs uppercase tracking-wider mb-5">Rentang Harga</h3>
               <div className="space-y-3">
                 {priceRanges.map((range, i) => (
-                  <label key={i} className="flex items-center gap-3 cursor-pointer group">
-                    <div className="relative flex items-center justify-center">
-                      <input
-                        type="radio"
-                        name="price"
-                        checked={priceRange === i}
-                        onChange={() => setPriceRange(i)}
-                        className="peer appearance-none w-5 h-5 border-2 border-gray-200 rounded-full checked:border-blue-600 transition-all"
-                      />
-                      <div className="absolute w-2.5 h-2.5 bg-blue-600 rounded-full scale-0 peer-checked:scale-100 transition-transform"></div>
-                    </div>
-                    <span className={`text-sm transition-colors ${priceRange === i ? 'text-blue-700 font-bold' : 'text-gray-500 font-medium group-hover:text-gray-900'}`}>
-                      {range.label}
-                    </span>
+                  <label key={i} className="flex items-center gap-3 cursor-pointer">
+                    <input type="radio" name="price" checked={priceRange === i} onChange={() => setPriceRange(i)}
+                      className="w-4 h-4 border-gray-300 text-gray-900 focus:ring-0" />
+                    <span className={`text-sm ${priceRange === i ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>{range.label}</span>
                   </label>
                 ))}
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-              <h3 className="font-bold text-gray-900 mb-4 text-sm uppercase tracking-wider">Rating</h3>
+            <div className="border border-gray-100 p-6">
+              <h3 className="font-medium text-gray-900 text-xs uppercase tracking-wider mb-5">Rating</h3>
               <div className="space-y-3">
                 {[5, 4, 3, 2, 1].map(r => (
-                  <label key={r} className="flex items-center gap-3 cursor-pointer group">
-                    <div className="relative flex items-center justify-center">
-                      <input
-                        type="radio"
-                        name="rating_filter"
-                        checked={minRating === r}
-                        onChange={() => setMinRating(prev => prev === r ? 0 : r)}
-                        className="peer appearance-none w-5 h-5 border-2 border-gray-200 rounded-full checked:border-blue-600 transition-all"
-                      />
-                      <div className="absolute w-2.5 h-2.5 bg-blue-600 rounded-full scale-0 peer-checked:scale-100 transition-transform"></div>
-                    </div>
+                  <label key={r} className="flex items-center gap-3 cursor-pointer">
+                    <input type="radio" name="rating_filter" checked={minRating === r} onChange={() => setMinRating(prev => prev === r ? 0 : r)}
+                      className="w-4 h-4 border-gray-300 text-gray-900 focus:ring-0" />
                     <div className="flex items-center gap-1.5">
                       <StarRating rating={r} />
-                      <span className={`text-xs transition-colors ${minRating === r ? 'text-blue-700 font-bold' : 'text-gray-500 font-medium group-hover:text-gray-900'}`}>
-                        {r === 5 ? 'Hanya Bintang 5' : `Bintang ${r} & ke atas`}
+                      <span className={`text-xs ${minRating === r ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>
+                        {r === 5 ? 'Bintang 5' : `Bintang ${r} +`}
                       </span>
                     </div>
                   </label>
@@ -326,23 +306,15 @@ export default function ShopPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-              <h3 className="font-bold text-gray-900 mb-4 text-sm uppercase tracking-wider">Brand</h3>
-              <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+            <div className="border border-gray-100 p-6">
+              <h3 className="font-medium text-gray-900 text-xs uppercase tracking-wider mb-5">Brand</h3>
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
                 {allBrands.map(brand => (
-                  <label key={brand} className="flex items-center gap-3 cursor-pointer group">
-                    <input
-                      type="checkbox"
-                      className="accent-blue-600 w-4 h-4 rounded"
+                  <label key={brand} className="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" className="w-4 h-4 border-gray-300 text-gray-900 focus:ring-0 rounded"
                       checked={selectedBrands.includes(brand)}
-                      onChange={(e) => {
-                        if (e.target.checked) setSelectedBrands(prev => [...prev, brand]);
-                        else setSelectedBrands(prev => prev.filter(b => b !== brand));
-                      }}
-                    />
-                    <span className={`text-sm transition-colors ${selectedBrands.includes(brand) ? 'text-blue-700 font-bold' : 'text-gray-600 group-hover:text-gray-900 font-medium'}`}>
-                      {brand}
-                    </span>
+                      onChange={(e) => { if (e.target.checked) setSelectedBrands(prev => [...prev, brand]); else setSelectedBrands(prev => prev.filter(b => b !== brand)); }} />
+                    <span className={`text-sm ${selectedBrands.includes(brand) ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>{brand}</span>
                   </label>
                 ))}
               </div>
@@ -351,74 +323,41 @@ export default function ShopPage() {
 
           {/* Main Content */}
           <div className="flex-1">
-            {/* Desktop Toolbar (Hidden on Mobile) */}
-            <div className="hidden lg:flex items-center justify-between gap-6 mb-10 bg-white p-6 rounded-[32px] border border-gray-100/80 shadow-sm">
+            <div className="hidden lg:flex items-center justify-between gap-6 mb-10 border border-gray-100 p-5">
               <div className="flex items-center gap-6">
-                <div className="flex items-center gap-2 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
-                  <button
-                    onClick={() => setViewMode('grid')}
-                    className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all ${viewMode === 'grid' ? 'bg-white shadow-md text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
-                  >
-                    <span className="material-symbols-outlined font-bold text-xl">grid_view</span>
+                <div className="flex items-center gap-1 border border-gray-200">
+                  <button onClick={() => setViewMode('grid')}
+                    className={`px-3 py-2 text-xs transition-colors ${viewMode === 'grid' ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-900'}`}>
+                    Grid
                   </button>
-                  <button
-                    onClick={() => setViewMode('list')}
-                    className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all ${viewMode === 'list' ? 'bg-white shadow-md text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
-                  >
-                    <span className="material-symbols-outlined font-bold text-xl">view_list</span>
+                  <button onClick={() => setViewMode('list')}
+                    className={`px-3 py-2 text-xs transition-colors ${viewMode === 'list' ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-900'}`}>
+                    List
                   </button>
                 </div>
 
-                <div className="relative flex-1 min-w-[300px] group">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-gray-400 text-xl font-bold pointer-events-none group-focus-within:text-blue-500 transition-colors">search</span>
-                  <input
-                    type="text"
-                    placeholder="Cari di toko ini..."
-                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:bg-white focus:border-blue-500 transition-all text-sm font-bold"
-                    value={searchTerm}
-                    onChange={(e) => handleLocalSearch(e.target.value)}
-                  />
-                  {searchTerm && (
-                    <button
-                      onClick={() => handleLocalSearch('')}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-lg font-bold">close</span>
-                    </button>
-                  )}
+                <div className="relative min-w-[280px]">
+                  <input type="text" placeholder="Cari produk..."
+                    className="w-full px-4 py-2.5 border border-gray-200 outline-none focus:border-gray-400 transition-colors text-sm"
+                    value={searchTerm} onChange={(e) => handleLocalSearch(e.target.value)} />
                 </div>
               </div>
 
-              <div className="flex items-center gap-4">
-                <p className="text-sm font-bold text-gray-400">Urutkan:</p>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-gray-50 border border-gray-100 text-gray-800 text-sm font-extrabold px-6 py-3 rounded-2xl outline-none focus:border-blue-500 transition-all cursor-pointer"
-                >
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-gray-400">Urut:</span>
+                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
+                  className="border border-gray-200 text-sm px-4 py-2.5 outline-none focus:border-gray-400 bg-white">
                   {sortOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
                 </select>
               </div>
             </div>
 
-            {/* Search Indicator */}
             {searchParam && (
-              <div className="mb-8 flex items-center gap-3 animate-in fade-in slide-in-from-left duration-500">
-                <div className="bg-blue-50 px-4 py-2 rounded-2xl border border-blue-100 flex items-center gap-3">
-                  <span className="text-sm text-blue-600 font-bold">Hasil pencarian:</span>
-                  <span className="text-sm text-blue-900 font-extrabold italic">"{searchParam}"</span>
-                  <button
-                    onClick={() => setSearchParams(prev => {
-                      const newParams = new URLSearchParams(prev);
-                      newParams.delete('search');
-                      return newParams;
-                    })}
-                    className="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all"
-                  >
-                    <span className="material-symbols-outlined text-[14px] font-bold">close</span>
-                  </button>
-                </div>
-                <p className="text-sm text-gray-400 font-bold">Menampilkan {filtered.length} produk</p>
+              <div className="mb-8 flex items-center gap-3 border border-gray-100 px-4 py-3">
+                <span className="text-xs text-gray-500">Hasil: "{searchParam}"</span>
+                <button onClick={() => { const p = new URLSearchParams(searchParams); p.delete('search'); setSearchParams(p); }}
+                  className="text-gray-300 hover:text-gray-600 text-xs">✕</button>
+                <span className="text-xs text-gray-300">{filtered.length} produk</span>
               </div>
             )}
 
@@ -428,247 +367,114 @@ export default function ShopPage() {
                 <p className="text-gray-500 mt-3">Memuat produk...</p>
               </div>
             ) : filtered.length === 0 ? (
-              <div className="py-20 text-center animate-in fade-in zoom-in duration-500">
-                <div className="relative inline-block mb-6">
-                  <div className="absolute inset-0 bg-blue-100 rounded-full blur-2xl opacity-20 animate-pulse"></div>
-                  <span className="relative material-symbols-outlined text-7xl text-gray-200">inventory_2</span>
-                </div>
-                <h3 className="text-2xl font-extrabold text-gray-800 mb-2">Produk Tidak Ditemukan</h3>
-                <p className="text-gray-500 font-bold mb-8 max-w-xs mx-auto">
+              <div className="py-20 text-center">
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Produk Tidak Ditemukan</h3>
+                <p className="text-gray-400 text-sm mb-8 max-w-xs mx-auto">
                   Maaf, kami tidak menemukan produk yang cocok dengan pencarian Anda.
                 </p>
 
                 {(searchParam?.toLowerCase().includes('kontak') || searchParam?.toLowerCase().includes('hubungi') || searchParam?.toLowerCase().includes('bantuan')) && (
-                  <div className="bg-blue-50 p-6 rounded-[24px] border border-blue-100 max-w-sm mx-auto mb-8">
-                    <p className="text-blue-600 font-extrabold text-sm mb-3">Mencari bantuan atau kontak kami?</p>
-                    <Link to="/contact" className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all">
-                      <span className="material-symbols-outlined text-lg">support_agent</span>
-                      Hubungi Linkswear Care
+                  <div className="border border-gray-100 p-6 max-w-sm mx-auto mb-8">
+                    <p className="text-sm text-gray-900 mb-4">Mencari bantuan?</p>
+                    <Link to="/contact" className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 text-sm hover:bg-gray-800 transition-colors">
+                      Hubungi Kami
                     </Link>
                   </div>
                 )}
 
                 {(searchParam?.toLowerCase().includes('tentang') || searchParam?.toLowerCase().includes('profil')) && (
-                  <div className="bg-blue-50 p-6 rounded-[24px] border border-blue-100 max-w-sm mx-auto mb-8">
-                    <p className="text-blue-600 font-extrabold text-sm mb-3">Ingin tahu lebih banyak tentang kami?</p>
-                    <Link to="/peluang-bisnis" className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all">
-                      <span className="material-symbols-outlined text-lg">info</span>
-                      Tentang Linkswear
+                  <div className="border border-gray-100 p-6 max-w-sm mx-auto mb-8">
+                    <p className="text-sm text-gray-900 mb-4">Tentang Linkswear</p>
+                    <Link to="/peluang-bisnis" className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 text-sm hover:bg-gray-800 transition-colors">
+                      Pelajari
                     </Link>
                   </div>
                 )}
 
                 {(searchParam?.toLowerCase().includes('bisnis') || searchParam?.toLowerCase().includes('peluang') || searchParam?.toLowerCase().includes('affiliate')) && (
-                  <div className="bg-blue-50 p-6 rounded-[24px] border border-blue-100 max-w-sm mx-auto mb-8">
-                    <p className="text-blue-600 font-extrabold text-sm mb-3">Ingin tahu peluang bisnis kami?</p>
-                    <Link to="/about" className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all">
-                      <span className="material-symbols-outlined text-lg">business_center</span>
-                      Peluang Bisnis Linkswear
+                  <div className="border border-gray-100 p-6 max-w-sm mx-auto mb-8">
+                    <p className="text-sm text-gray-900 mb-4">Peluang Bisnis</p>
+                    <Link to="/about" className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 text-sm hover:bg-gray-800 transition-colors">
+                      Info
                     </Link>
                   </div>
                 )}
 
-                <button
-                  onClick={() => setSearchParams({})}
-                  className="px-8 py-4 bg-gray-900 text-white rounded-2xl font-bold text-sm hover:bg-black transition-all shadow-xl shadow-gray-200"
-                >
+                <button onClick={() => setSearchParams({})}
+                  className="px-6 py-3 bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition-colors">
                   Hapus Semua Filter
                 </button>
               </div>
             ) : viewMode === 'grid' ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                 {currentProducts.map(product => (
-                  <div key={product.id} className="group bg-white rounded-[24px] sm:rounded-[32px] border border-gray-100/80 hover:shadow-[0_30px_60px_rgba(0,0,0,0.08)] transition-all duration-700 overflow-hidden hover:-translate-y-3 flex flex-col relative">
-                    <Link to={`/product/${product.slug || product.id}`} className="block relative overflow-hidden bg-gray-50 aspect-[1/1.1]">
-                      <img 
-                        src={formatImage(product.image)} 
-                        alt={product.name} 
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000 ease-out" 
-                        onError={e => { e.target.src = "https://images.unsplash.com/photo-1560393464-5c69a73c5770?w=800&q=80"; }}
-                      />
+                  <div key={product.id} className="group bg-white border border-gray-100 hover:border-gray-200 transition-colors flex flex-col relative">
+                    <Link to={`/product/${product.slug || product.id}`} className="block relative overflow-hidden bg-gray-50 aspect-square">
+                      <img src={formatImage(product.image)} alt={product.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        onError={e => { e.target.src = "https://images.unsplash.com/photo-1560393464-5c69a73c5770?w=800&q=80"; }} />
                       {product.badge && (
-                        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10">
-                          <span className={`px-3 py-1 sm:px-4 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-white shadow-xl backdrop-blur-md ${badgeColors[product.badgeClass] || 'bg-blue-600/90'}`}>
-                            {product.badge}
-                          </span>
-                        </div>
-                      )}
-                      {/* WooCommerce-style Featured Badge */}
-                      {product.is_featured && (
-                        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10">
-                          <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-yellow-400 shadow-lg flex items-center justify-center">
-                            <svg width="10" height="10" fill="#fff" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                          </span>
-                        </div>
-                      )}
-                      {(product.product_type === 'digital' || product.is_virtual) && (
-                        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10" style={{ top: product.badge ? '32px' : '12px' }}>
-                          <span className="px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] font-extrabold uppercase tracking-widest text-white bg-indigo-500/90 shadow-lg backdrop-blur-md flex items-center gap-1">
-                            💾 Digital
-                          </span>
+                        <div className="absolute top-2 left-2 z-10">
+                          <span className={`px-2 py-0.5 text-[9px] font-medium text-white ${badgeColors[product.badgeClass] || 'bg-gray-900'}`}>{product.badge}</span>
                         </div>
                       )}
                       {isLoggedIn && (
-                        <button
-                          onClick={e => { e.preventDefault(); handleToggleWishlist(product.id); }}
-                          className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-10 w-8 h-8 sm:w-10 sm:h-10 rounded-full shadow-xl flex items-center justify-center transition-all duration-300 ${liked[product.id] ? 'bg-red-500 text-white' : 'bg-white/80 backdrop-blur-md text-gray-400 hover:bg-white hover:text-red-500'}`}
-                        >
-                          <svg width="14" height="14" className="sm:w-[18px] sm:h-[18px]" fill={liked[product.id] ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
-                          </svg>
+                        <button onClick={e => { e.preventDefault(); handleToggleWishlist(product.id); }}
+                          className={`absolute top-2 right-2 w-7 h-7 bg-white flex items-center justify-center transition-all ${liked[product.id] ? 'text-red-500' : 'text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100'}`}>
+                          <svg className="w-3.5 h-3.5" fill={liked[product.id] ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" /></svg>
                         </button>
                       )}
                     </Link>
-
-                    <div className="p-3.5 sm:p-6 flex-1 flex flex-col">
-                      <div className="flex items-center justify-between gap-1.5 mb-2 sm:mb-3">
-                        <Link to={`/shop?cat=${product.category}`} className="text-[9px] sm:text-[10px] text-blue-600 font-extrabold uppercase tracking-widest bg-blue-50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg truncate">
-                          {product.category}
-                        </Link>
-                        <div className="flex items-center gap-1 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg bg-yellow-50 flex-shrink-0">
-                          <svg width="10" height="10" fill="#facc15" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
-                          <span className="text-[9px] sm:text-[10px] font-extrabold text-yellow-700">{(product.rating || 0).toFixed(1)}</span>
-                          <span className="text-[8px] sm:text-[9px] text-gray-400 font-bold">({product.reviews || 0})</span>
-                        </div>
-                      </div>
-                      <Link to={`/product/${product.slug || product.id}`} className="text-[12px] sm:text-[15px] font-bold text-gray-900 hover:text-blue-700 transition-colors leading-snug mb-2 sm:mb-4 block line-clamp-2 min-h-[2.8em]">
+                    <div className="p-4 flex flex-col flex-1">
+                      <Link to={`/shop?cat=${product.category}`} className="text-[9px] text-gray-400 uppercase tracking-wider mb-1.5">{product.category}</Link>
+                      <Link to={`/product/${product.slug || product.id}`} className="text-sm font-medium text-gray-900 hover:text-gray-600 transition-colors leading-snug mb-2 line-clamp-2">
                         {product.name}
                       </Link>
-                      <div className="flex items-center gap-1.5 mb-4 sm:mb-6 group/store">
-                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-blue-100 flex items-center justify-center text-[7px] sm:text-[8px] text-blue-600 font-bold flex-shrink-0">
-                          {product.store_name?.charAt(0) || "A"}
-                        </div>
-                        <span className="text-[9px] sm:text-[11px] font-bold text-gray-400 group-hover/store:text-blue-600 transition-colors truncate">{product.store_name || "Linkswear Official"}</span>
+                      <div className="flex items-center gap-1 mb-3">
+                        <StarRating rating={product.rating || 0} />
+                        <span className="text-[10px] text-gray-300">({product.reviews || 0})</span>
                       </div>
-                      <div className="mt-auto pt-3 sm:pt-5 border-t border-gray-50">
-                        <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
-                          <div className="min-w-0">
-                            {product.product_type === 'variable' && (
-                              <p className="text-[9px] sm:text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Mulai Dari</p>
-                            )}
-                            <div className="flex flex-col">
-                              {product.old_price > product.price && (
-                                <span className="text-[9px] sm:text-xs text-red-500 line-through decoration-gray-400 font-medium truncate">
-                                  Rp{product.old_price.toLocaleString('id')}
-                                </span>
-                              )}
-                              {product.product_type === 'variable' && product.max_price > product.price ? (
-                                <h4 className="font-extrabold text-gray-900 text-sm sm:text-[17px] truncate tracking-tight">Rp{(product.price || 0).toLocaleString('id')} - Rp{product.max_price.toLocaleString('id')}</h4>
-                              ) : (
-                                <h4 className="font-extrabold text-gray-900 text-sm sm:text-lg truncate tracking-tight">Rp{(product.price || 0).toLocaleString('id')}</h4>
-                              )}
-                            </div>
-                            {/* WooCommerce-style Stock Status */}
-                            {product.stock === 0 && product.backorders !== 'yes' && product.backorders !== 'notify' ? (
-                              <span className="text-[8px] sm:text-[10px] text-red-500 font-bold mt-0.5">Habis</span>
-                            ) : product.stock <= (product.low_stock_threshold || 5) ? (
-                              <span className="text-[8px] sm:text-[10px] text-orange-500 font-bold mt-0.5">Tersisa {product.stock}</span>
-                            ) : null}
-                          </div>
-                          {isLoggedIn && (
-                            <button
-                              onClick={() => handleAddToCart(product)}
-                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-[#0A0A0B] hover:bg-blue-600 text-white shadow-lg shadow-gray-200 transition-all active:scale-90 flex items-center justify-center flex-shrink-0"
-                            >
-                              <span className="material-symbols-outlined font-bold text-base sm:text-lg">shopping_cart</span>
-                            </button>
+                      <div className="mt-auto flex items-center justify-between gap-2">
+                        <div>
+                          {product.old_price > product.price && (
+                            <span className="text-[10px] text-gray-300 line-through block">Rp{product.old_price.toLocaleString('id')}</span>
                           )}
+                          <span className="font-medium text-gray-900 text-sm">Rp{(product.price || 0).toLocaleString('id')}</span>
                         </div>
-                        {!isLoggedIn && (
-                          <Link to="/login" className="block w-full py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl bg-blue-50 text-blue-600 text-[9px] sm:text-[10px] font-bold hover:bg-blue-600 hover:text-white transition-all text-center">
-                            Login untuk beli
-                          </Link>
-                        )}
+                        <button onClick={() => handleAddToCart(product)}
+                          className="text-[11px] font-medium px-3.5 py-2 bg-gray-900 text-white hover:bg-gray-800 transition-colors shrink-0">
+                          Beli
+                        </button>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="space-y-6">
+              <div className="space-y-5">
                 {currentProducts.map(product => (
-                  <div key={product.id} className="bg-white rounded-[32px] border border-gray-100/80 hover:shadow-[0_20px_50px_rgba(0,0,0,0.05)] transition-all duration-500 p-6 flex flex-col md:flex-row gap-8 group relative overflow-hidden">
-                    <Link to={`/product/${product.slug || product.id}`} className="w-full md:w-56 h-56 flex-shrink-0 rounded-3xl overflow-hidden bg-gray-50 relative">
-                      <img 
-                        src={formatImage(product.image)} 
-                        alt={product.name} 
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" 
-                        onError={e => { e.target.src = "https://images.unsplash.com/photo-1560393464-5c69a73c5770?w=800&q=80"; }}
-                      />
-                      {product.badge && (
-                        <div className="absolute top-3 left-3 z-10">
-                          <span className={`px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-widest text-white backdrop-blur-md ${badgeColors[product.badgeClass] || 'bg-blue-600/90'}`}>
-                            {product.badge}
-                          </span>
-                        </div>
-                      )}
-                      {(product.product_type === 'digital' || product.is_virtual) && (
-                        <div className="absolute top-3 left-3 z-10" style={{ top: product.badge ? '32px' : '12px' }}>
-                          <span className="px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-widest text-white bg-indigo-500/90 shadow-lg backdrop-blur-md flex items-center gap-1">
-                            💾 Digital
-                          </span>
-                        </div>
-                      )}
+                  <div key={product.id} className="border border-gray-100 p-5 flex flex-col md:flex-row gap-6">
+                    <Link to={`/product/${product.slug || product.id}`} className="w-full md:w-48 h-48 flex-shrink-0 bg-gray-50 relative">
+                      <img src={formatImage(product.image)} alt={product.name}
+                        className="w-full h-full object-cover"
+                        onError={e => { e.target.src = "https://images.unsplash.com/photo-1560393464-5c69a73c5770?w=800&q=80"; }} />
                     </Link>
-                    <div className="flex-1 flex flex-col py-2">
-                      <div className="flex items-center gap-3 mb-3">
-                        <Link to={`/shop?cat=${product.category}`} className="text-[10px] text-blue-600 font-extrabold uppercase tracking-widest bg-blue-50 px-3 py-1 rounded-lg hover:bg-blue-100 transition-colors">
-                          {product.category}
-                        </Link>
-                        <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-yellow-50">
-                          <StarRating rating={product.rating || 0} />
-                          <span className="text-[10px] font-extrabold text-yellow-700">{(product.rating || 0).toFixed(1)}</span>
-                          <span className="text-[10px] text-gray-400 font-bold">({product.reviews || 0} Ulasan)</span>
-                        </div>
-                      </div>
-                      <Link to={`/product/${product.slug || product.id}`} className="text-xl sm:text-2xl font-bold text-gray-900 hover:text-blue-700 transition-colors leading-tight mb-4 line-clamp-2">
+                    <div className="flex-1 flex flex-col">
+                      <Link to={`/shop?cat=${product.category}`} className="text-[10px] text-gray-400 uppercase tracking-wider mb-1.5">{product.category}</Link>
+                      <Link to={`/product/${product.slug || product.id}`} className="text-base font-medium text-gray-900 hover:text-gray-600 transition-colors leading-snug mb-2">
                         {product.name}
                       </Link>
-                      <div className="flex items-center gap-3 mb-6">
-                        <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-[10px] text-gray-500 font-bold">
-                          {product.store_name?.charAt(0) || "A"}
-                        </div>
-                        <span className="text-xs font-bold text-gray-400">{product.store_name || "Linkswear Official"}</span>
+                      <div className="flex items-center gap-1 mb-4">
+                        <StarRating rating={product.rating || 0} />
+                        <span className="text-[10px] text-gray-300">({product.reviews || 0})</span>
                       </div>
-                      <div className="mt-auto flex items-center justify-between pt-6 border-t border-gray-50">
-                        <div className="flex flex-col">
-                          {product.product_type === 'variable' && (
-                            <span className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Mulai Dari</span>
-                          )}
-                          <div className="flex flex-col">
-                            {product.old_price > product.price && (
-                              <span className="text-xs sm:text-sm text-red-500 line-through decoration-gray-400 font-medium truncate">
-                                Rp{product.old_price.toLocaleString('id')}
-                              </span>
-                            )}
-                            {product.product_type === 'variable' && product.max_price > product.price ? (
-                              <h4 className="font-extrabold text-gray-900 text-lg sm:text-[22px] truncate tracking-tight">Rp{(product.price || 0).toLocaleString('id')} - Rp{product.max_price.toLocaleString('id')}</h4>
-                            ) : (
-                              <h4 className="font-extrabold text-gray-900 text-lg sm:text-2xl truncate tracking-tight">Rp{(product.price || 0).toLocaleString('id')}</h4>
-                            )}
-                          </div>
-                        </div>
-                        {isLoggedIn ? (
-                          <div className="flex items-center gap-3">
-                            <button
-                              onClick={() => handleToggleWishlist(product.id)}
-                              className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${liked[product.id] ? 'bg-red-50 text-red-500' : 'bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-500'}`}
-                            >
-                              <span className="material-symbols-outlined font-bold">{liked[product.id] ? 'favorite' : 'favorite_border'}</span>
-                            </button>
-                            <button
-                              onClick={() => handleAddToCart(product)}
-                              className="bg-[#0A0A0B] hover:bg-blue-600 text-white font-bold px-8 py-3.5 rounded-2xl shadow-xl shadow-gray-200 transition-all flex items-center gap-3 active:scale-95"
-                            >
-                              <span className="material-symbols-outlined font-bold text-lg">shopping_cart</span>
-                              <span>Beli Sekarang</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <Link to="/login" className="bg-blue-50 text-blue-600 px-6 py-3 rounded-2xl text-xs font-bold hover:bg-blue-100 transition-all">
-                            Login untuk Berbelanja
-                          </Link>
-                        )}
+                      <div className="mt-auto flex items-center justify-between">
+                        <span className="font-medium text-gray-900">Rp{(product.price || 0).toLocaleString('id')}</span>
+                        <button onClick={() => handleAddToCart(product)}
+                          className="text-xs font-medium px-4 py-2.5 bg-gray-900 text-white hover:bg-gray-800 transition-colors">
+                          Beli
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -676,29 +482,25 @@ export default function ShopPage() {
               </div>
             )}
             {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-2 mt-16">
-                <button
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+              <div className="flex items-center justify-center sm:justify-end gap-2 mt-16">
+                <button onClick={() => { setCurrentPage(prev => Math.max(prev - 1, 1)); }}
                   disabled={currentPage === 1}
-                  className={`w-12 h-12 rounded-2xl border border-gray-200 flex items-center justify-center transition-all ${currentPage === 1 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-600 hover:text-white hover:border-blue-600 text-gray-600'}`}
-                >
-                  <span className="material-symbols-outlined font-bold">chevron_left</span>
+                  className={`px-3 py-1.5 border border-gray-200 text-xs transition-colors ${currentPage === 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-500 hover:text-gray-900 hover:border-gray-400'}`}>
+                  Prev
                 </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
-                  <button
-                    key={n}
-                    onClick={() => setCurrentPage(n)}
-                    className={`w-12 h-12 rounded-2xl text-sm font-bold transition-all ${n === currentPage ? 'bg-blue-600 text-white shadow-xl shadow-blue-200' : 'border border-gray-200 text-gray-600 hover:bg-gray-50'}`}
-                  >
-                    {n}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                {getPaginationRange(currentPage, totalPages).map((n, idx) => {
+                  if (n === '...') return <span key={`dots-${idx}`} className="text-gray-300 text-xs px-1">...</span>;
+                  return (
+                    <button key={n} onClick={() => setCurrentPage(n)}
+                      className={`px-3 py-1.5 text-xs border transition-colors ${n === currentPage ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}>
+                      {n}
+                    </button>
+                  );
+                })}
+                <button onClick={() => { setCurrentPage(prev => Math.min(prev + 1, totalPages)); }}
                   disabled={currentPage === totalPages}
-                  className={`w-12 h-12 rounded-2xl border border-gray-200 flex items-center justify-center transition-all ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-600 hover:text-white hover:border-blue-600 text-gray-600'}`}
-                >
-                  <span className="material-symbols-outlined font-bold">chevron_right</span>
+                  className={`px-3 py-1.5 border border-gray-200 text-xs transition-colors ${currentPage === totalPages ? 'text-gray-300 cursor-not-allowed' : 'text-gray-500 hover:text-gray-900 hover:border-gray-400'}`}>
+                  Next
                 </button>
               </div>
             )}
@@ -707,89 +509,63 @@ export default function ShopPage() {
       </div>
       {isMobileFilterOpen && (
         <div className="fixed inset-0 z-[100] lg:hidden">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileFilterOpen(false)}></div>
-          <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-[40px] shadow-2xl animate-in slide-in-from-bottom duration-300 max-h-[85vh] overflow-y-auto">
-            <div className="p-8">
-              <div className="flex items-center justify-between mb-8">
-                <h2 className="text-xl font-extrabold text-gray-900">Filter & Urutkan</h2>
-                <button onClick={() => setIsMobileFilterOpen(false)} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400">
-                  <span className="material-symbols-outlined font-bold">close</span>
-                </button>
+          <div className="absolute inset-0 bg-black/50" onClick={() => setIsMobileFilterOpen(false)}></div>
+          <div className="absolute bottom-0 left-0 right-0 bg-white max-h-[85vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-sm font-medium text-gray-900">Filter</h2>
+                <button onClick={() => setIsMobileFilterOpen(false)} className="text-gray-400 text-xs hover:text-gray-900">Tutup</button>
               </div>
-              <div className="space-y-10 pb-10">
+              <div className="space-y-8 pb-6">
                 <div>
-                  <h3 className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest mb-4">Urutkan Produk</h3>
-                  <div className="grid grid-cols-2 gap-3">
+                  <h3 className="text-[10px] font-medium text-gray-400 uppercase tracking-wider mb-4">Urutkan</h3>
+                  <div className="grid grid-cols-2 gap-2">
                     {sortOptions.map(opt => (
-                      <button
-                        key={opt}
-                        onClick={() => setSortBy(opt)}
-                        className={`py-3 px-4 rounded-2xl text-xs font-bold transition-all border ${sortBy === opt ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-white border-gray-100 text-gray-600'
-                          }`}
-                      >
+                      <button key={opt} onClick={() => setSortBy(opt)}
+                        className={`py-2.5 px-3 text-xs border transition-colors ${sortBy === opt ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}>
                         {opt}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest mb-4">Rentang Harga</h3>
-                  <div className="space-y-3">
+                  <h3 className="text-[10px] font-medium text-gray-400 uppercase tracking-wider mb-4">Harga</h3>
+                  <div className="space-y-2">
                     {priceRanges.map((range, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setPriceRange(i)}
-                        className={`w-full text-left py-4 px-5 rounded-2xl text-sm font-bold transition-all border ${priceRange === i ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-gray-100 text-gray-500'
-                          }`}
-                      >
+                      <button key={i} onClick={() => setPriceRange(i)}
+                        className={`w-full text-left py-3 px-4 text-xs border transition-colors ${priceRange === i ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}>
                         {range.label}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest mb-4">Rating Minimal</h3>
-                  <div className="flex flex-wrap gap-3">
+                  <h3 className="text-[10px] font-medium text-gray-400 uppercase tracking-wider mb-4">Rating</h3>
+                  <div className="flex flex-wrap gap-2">
                     {[5, 4, 3, 2, 1].map(r => (
-                      <button
-                        key={r}
-                        onClick={() => setMinRating(prev => prev === r ? 0 : r)}
-                        className={`py-3 px-5 rounded-2xl flex items-center gap-2 transition-all border ${minRating === r ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-white border-gray-100 text-gray-600'
-                          }`}
-                      >
-                        <span className="text-xs font-bold">{r}</span>
-                        <StarRating rating={r} />
+                      <button key={r} onClick={() => setMinRating(prev => prev === r ? 0 : r)}
+                        className={`py-2 px-3 text-xs border transition-colors ${minRating === r ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}>
+                        {r}★
                       </button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest mb-4">Pilih Brand</h3>
-                  <div className="grid grid-cols-2 gap-3 max-h-60 overflow-y-auto pr-2 no-scrollbar">
+                  <h3 className="text-[10px] font-medium text-gray-400 uppercase tracking-wider mb-4">Brand</h3>
+                  <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
                     {allBrands.map(brand => (
-                      <button
-                        key={brand}
-                        onClick={() => {
-                          if (selectedBrands.includes(brand)) setSelectedBrands(prev => prev.filter(b => b !== brand));
-                          else setSelectedBrands(prev => [...prev, brand]);
-                        }}
-                        className={`py-3 px-4 rounded-2xl text-[11px] font-bold transition-all border text-center ${selectedBrands.includes(brand) ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-100 text-gray-500'
-                          }`}
-                      >
+                      <button key={brand} onClick={() => { if (selectedBrands.includes(brand)) setSelectedBrands(prev => prev.filter(b => b !== brand)); else setSelectedBrands(prev => [...prev, brand]); }}
+                        className={`py-2 px-3 text-xs border text-center transition-colors ${selectedBrands.includes(brand) ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}>
                         {brand}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
-              <div className="pt-6 border-t border-gray-100 mt-4">
-                <button
-                  onClick={() => setIsMobileFilterOpen(false)}
-                  className="w-full bg-[#0A0A0B] text-white py-4 rounded-2xl font-bold text-sm shadow-xl active:scale-95 transition-all"
-                >
-                  Tampilkan {filtered.length} Produk
-                </button>
-              </div>
+              <button onClick={() => setIsMobileFilterOpen(false)}
+                className="w-full bg-gray-900 text-white py-3 text-sm font-medium hover:bg-gray-800 transition-colors">
+                Tampilkan {filtered.length} Produk
+              </button>
             </div>
           </div>
         </div>

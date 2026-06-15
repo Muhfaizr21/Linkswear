@@ -38,3 +38,8 @@ scratch/
 *.bak
 backend/akuglow
 backend/akuglow_binary
+
+# Global node_modules
+node_modules/
+**/node_modules/
+

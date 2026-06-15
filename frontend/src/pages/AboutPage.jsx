@@ -1,11 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import aboutImg from '../assets/9bc151cb-21ca-4872-9afb-cad0c087c661.webp';
 import SEO from '../components/SEO';
 
 export default function AboutPage() {
+  const fashionImg = "https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=800&q=80";
+
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-['Plus_Jakarta_Sans']">
+    <div className="min-h-screen bg-white text-gray-900">
       <SEO 
         title="Tentang Kami - Linkswear"
         description="Kenali lebih dekat Linkswear. Misi kami adalah memberdayakan individu melalui produk Fashion premium dan peluang bisnis yang adil."
@@ -18,7 +19,7 @@ export default function AboutPage() {
             <div className="relative">
               <div className="relative z-10 rounded-2xl overflow-hidden shadow-2xl">
                 <img 
-                  src={aboutImg} 
+                  src={fashionImg} 
                   alt="Kenalan Lebih Dekat dengan Linkswear" 
                   className="w-full h-auto object-cover"
                 />
@@ -33,13 +34,13 @@ export default function AboutPage() {
 
             {/* Right: Content */}
             <div className="space-y-6">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-rose-50 text-rose-600 rounded-full text-xs font-black uppercase tracking-widest">
-                TENTANG LINKSWEAR
-              </div>
-              <h2 className="text-3xl md:text-5xl font-black text-gray-900 leading-tight">
+              <p className="text-xs text-gray-400 tracking-[0.2em] uppercase mb-5">
+                Tentang Linkswear
+              </p>
+              <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 leading-tight mb-6">
                 Kenalan Lebih Dekat dengan Linkswear
               </h2>
-              <div className="space-y-4 text-gray-500 text-lg leading-relaxed">
+              <div className="space-y-4 text-gray-400 text-sm md:text-base leading-relaxed">
                 <p>
                   Linkswear adalah brand ritel fashion yang berdiri sejak tahun 2011. Berasal dari kata "Link" yang berarti hubungan, relasi, dan loyalitas, serta "Wear" yang berarti pakaian, Linkswear hadir bukan hanya sebagai brand fashion, tetapi juga sebagai bagian dari gaya hidup dan koneksi dengan customer.
                 </p>
@@ -50,10 +51,10 @@ export default function AboutPage() {
               <div className="pt-6">
                 <Link 
                   to="/shop" 
-                  className="inline-flex items-center gap-3 px-8 py-4 bg-rose-600 text-white rounded-full font-black text-sm hover:bg-rose-700 hover:-translate-y-1 transition-all duration-300 shadow-lg shadow-rose-200"
+                  className="inline-flex items-center gap-2 bg-gray-900 text-white font-medium text-sm px-7 py-3.5 hover:bg-gray-800 transition-colors"
                 >
-                  BELANJA SEKARANG
-                  <span className="material-symbols-outlined">arrow_forward</span>
+                  Belanja Sekarang
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                 </Link>
               </div>
             </div>

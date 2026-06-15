@@ -417,7 +417,7 @@ type Product struct {
 
 	// Master Config
 	IsMaster    bool      `gorm:"default:false" json:"is_master"`
-	SupplierID  string    `gorm:"type:uuid;index" json:"supplier_id"`
+	SupplierID  *string   `gorm:"type:uuid;index" json:"supplier_id"`
 	
 	// Global Info
 	Category    string    `gorm:"type:varchar(100)" json:"category"`

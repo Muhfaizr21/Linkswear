@@ -3,6 +3,7 @@ package utils
 import (
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,12 +29,27 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-func GenerateJWT(userID, role, email, merchantID, affiliateID string, remember bool) (string, error) {
-	duration := 24 * time.Hour // Default 1 hari
+func getJWTExpiry(remember bool) time.Duration {
+	defaultDuration := 24 * time.Hour
+	rememberDuration := 30 * 24 * time.Hour
+
+	envKey := "JWT_EXPIRY_HOURS"
 	if remember {
-		duration = 24 * 30 * time.Hour // 30 hari jika "Ingat Saya"
+		envKey = "JWT_REMEMBER_EXPIRY_HOURS"
 	}
-	
+	if val := os.Getenv(envKey); val != "" {
+		if hours, err := strconv.Atoi(val); err == nil && hours > 0 {
+			return time.Duration(hours) * time.Hour
+		}
+	}
+	if remember {
+		return rememberDuration
+	}
+	return defaultDuration
+}
+
+func GenerateJWT(userID, role, email, merchantID, affiliateID string, remember bool) (string, error) {
+	duration := getJWTExpiry(remember)
 	expirationTime := time.Now().Add(duration)
 	claims := &Claims{
 		UserID:      userID,

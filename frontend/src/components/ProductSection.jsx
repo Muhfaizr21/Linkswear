@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PUBLIC_API_BASE, BUYER_API_BASE, fetchJson, formatImage } from '../lib/api';
 import { isAuthenticated } from '../lib/auth';
+import config from '../lib/config';
 
 function StarRating({ rating }) {
   return (
@@ -77,7 +78,7 @@ export function ProductCard({ product }) {
         body: JSON.stringify({
           product_id: product.id,
           product_variant_id: product.variants?.[0]?.id || product.id,
-          merchant_id: product.merchant_id || '00000000-0000-0000-0000-000000000000',
+          merchant_id: product.merchant_id || config.PUSAT_MERCHANT_ID,
           quantity: 1
         })
       });
@@ -97,54 +98,63 @@ export function ProductCard({ product }) {
   };
 
   return (
-    <div className="group bg-white rounded-3xl border border-gray-100 hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 overflow-hidden flex flex-col h-full relative">
-      <Link to={`/product/${product.id}`} className="block relative overflow-hidden bg-gray-50 aspect-[4/5]">
-        <img src={formatImage(product.image)} alt={product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-        
-        {/* Badge Stok Habis - Overlay */}
+    <div className="group flex flex-col h-full relative">
+      <Link to={`/product/${product.id}`} className="block relative overflow-hidden bg-gray-50 aspect-square">
+        <img src={formatImage(product.image)} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+
         {product.stock <= 0 && (
-          <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] flex items-center justify-center z-10">
-            <span className="bg-red-600 text-white text-[10px] font-black px-3 py-1.5 rounded-full shadow-lg uppercase tracking-widest">Stok Habis</span>
+          <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
+            <span className="bg-gray-900 text-white text-xs font-medium px-4 py-1.5">Stok Habis</span>
           </div>
         )}
 
-        <button 
+        {product.old_price > product.price && (
+          <div className="absolute top-3 left-3">
+            <span className="bg-primary text-white text-[10px] font-medium px-2 py-0.5">
+              -{Math.round((1 - product.price / product.old_price) * 100)}%
+            </span>
+          </div>
+        )}
+
+        <button
           onClick={toggleWishlist}
           disabled={wishlisting}
-          className={`absolute top-3 right-3 w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center transition-all shadow-sm z-20 ${isSaved ? 'text-red-500 scale-110' : 'text-gray-400 hover:text-red-500 hover:scale-110'}`}
+          className={`absolute top-3 right-3 w-8 h-8 bg-white/90 flex items-center justify-center transition-all ${isSaved ? 'text-red-500' : 'text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100'}`}
         >
-          <i className={`bx ${wishlisting ? 'bx-loader-alt animate-spin' : (isSaved ? 'bxs-heart' : 'bx-heart')}`} style={{ fontSize: 18 }}></i>
+          {wishlisting ? (
+            <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+          ) : (
+            <svg className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          )}
         </button>
       </Link>
 
-      <div className="p-3 sm:p-5 flex flex-col flex-1">
-        <Link to={`/shop?cat=${product.category}`} className="text-[9px] sm:text-[10px] text-primary font-bold uppercase tracking-widest mb-1 block">{product.category}</Link>
-        <Link to={`/product/${product.id}`} className="text-xs sm:text-base font-bold text-gray-900 hover:text-primary transition-colors leading-tight mb-2 block line-clamp-2 min-h-[2.5rem]">
+      <div className="py-4 flex flex-col flex-1 text-left">
+        <Link to={`/shop?cat=${product.category}`} className="text-[9px] text-gray-400 uppercase tracking-wider mb-1.5 block">{product.category}</Link>
+        <Link to={`/product/${product.id}`} className="text-sm font-medium text-gray-900 hover:text-gray-600 transition-colors leading-snug mb-2 line-clamp-2">
           {product.name}
         </Link>
-        
-        <div className="flex items-center gap-1 mb-3 sm:mb-4">
+
+        <div className="flex items-center gap-1 mb-3">
           <StarRating rating={product.rating || 0} />
-          <span className="text-[9px] sm:text-[10px] text-gray-400 font-medium">({product.reviews || 0})</span>
+          <span className="text-[10px] text-gray-300">({product.reviews || 0})</span>
         </div>
 
-        <div className="mt-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <div className="flex flex-wrap items-baseline gap-1 sm:gap-2">
-              <span className="font-black text-gray-900 text-sm sm:text-lg">Rp{(product.price || 0).toLocaleString('id-ID')}</span>
-              {product.old_price > product.price && (
-                <span className="text-[10px] sm:text-xs text-gray-400 line-through font-medium">
-                  Rp{product.old_price.toLocaleString('id-ID')}
-                </span>
-              )}
-            </div>
+        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="font-medium text-gray-900 text-sm">Rp{(product.price || 0).toLocaleString('id-ID')}</span>
+            {product.old_price > product.price && (
+              <span className="text-[11px] text-gray-300 line-through">Rp{product.old_price.toLocaleString('id-ID')}</span>
+            )}
           </div>
-          <button 
+          <button
             onClick={addToCart}
             disabled={adding || product.stock <= 0}
-            className={`text-[10px] sm:text-xs font-black px-4 py-2.5 rounded-xl sm:rounded-2xl transition-all flex-shrink-0 uppercase tracking-widest shadow-sm ${product.stock <= 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-primary text-white active:scale-95'}`}
+            className={`text-[11px] font-medium px-3.5 py-2 transition-colors shrink-0 ${product.stock <= 0 ? 'bg-gray-50 text-gray-300 cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-800'}`}
           >
-            {adding ? '...' : (product.stock <= 0 ? 'Habis' : 'BELI')}
+            {adding ? (
+              <svg className="w-3 h-3 animate-spin mx-auto" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+            ) : (product.stock <= 0 ? 'Habis' : 'Beli')}
           </button>
         </div>
       </div>
@@ -167,25 +177,30 @@ export default function ProductSection({ title = "Koleksi Terpopuler Linkswear â
   }, [limit]);
 
   return (
-    <section className="py-14">
+    <section className="py-16 md:py-24">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="mb-10 text-center md:text-left">
-          <h2 className="text-2xl md:text-3xl font-black text-gray-900">{title}</h2>
-          <p className="text-gray-500 text-sm mt-1">{subtitle}</p>
+        <div className="mb-12 text-center">
+          <p className="text-xs text-gray-400 tracking-[0.2em] uppercase mb-4">Products</p>
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">{title}</h2>
+          <p className="text-gray-400 text-sm mt-2 max-w-xl mx-auto">{subtitle}</p>
         </div>
         
         {loading ? (
-             <div className="text-center py-20"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div></div>
+             <div className="text-center py-20"><div className="w-8 h-8 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin mx-auto"></div></div>
         ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-8">
-                {trending.map(p => <ProductCard key={p.id} product={p} />)}
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 sm:gap-5 pb-8 no-scrollbar">
+                {trending.map(p => (
+                  <div key={p.id} className="snap-start shrink-0 w-[75vw] sm:w-[45vw] md:w-[30vw] lg:w-[22vw]">
+                    <ProductCard product={p} />
+                  </div>
+                ))}
             </div>
         )}
         
         <div className="mt-12 text-center">
-          <Link to="/shop" className="inline-flex items-center gap-2 text-primary font-bold hover:gap-3 transition-all group">
-            Lihat Semua Produk 
-            <i className='bx bx-right-arrow-alt text-xl group-hover:translate-x-1 transition-transform'></i>
+          <Link to="/shop" className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-gray-900 transition-colors tracking-wider uppercase">
+            Lihat Semua Produk
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </Link>
         </div>
       </div>

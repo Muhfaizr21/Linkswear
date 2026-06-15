@@ -33,21 +33,22 @@ export default function RecommendedSection({
   if (!loading && recommended.length === 0) return null;
 
   return (
-    <section className={`py-20 bg-transparent ${className}`}>
+    <section className={`py-16 md:py-24 bg-transparent ${className}`}>
       <div className="max-w-7xl mx-auto px-6">
-        <div className="mb-10 text-center md:text-left">
-          <h2 className="text-2xl md:text-3xl font-black text-gray-900">{title}</h2>
-          <p className="text-gray-500 text-sm mt-1">{isAuthenticated() ? subtitle : "Produk paling populer yang mungkin Anda suka."}</p>
+        <div className="mb-12 text-center">
+          <p className="text-xs text-gray-400 tracking-[0.2em] uppercase mb-4">Recommendations</p>
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">{title}</h2>
+          <p className="text-gray-400 text-sm mt-2">{isAuthenticated() ? subtitle : "Produk paling populer yang mungkin Anda suka."}</p>
         </div>
         
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
             {[1, 2, 3, 4, 5].map(i => (
-              <div key={i} className="bg-white rounded-2xl h-64 animate-pulse border border-gray-100"></div>
+              <div key={i} className="bg-gray-50 aspect-square animate-pulse"></div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
             {recommended.map(p => (
               <ProductCard key={p.id} product={p} />
             ))}

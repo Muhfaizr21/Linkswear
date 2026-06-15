@@ -220,21 +220,22 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="bg-black border-b border-white/10 sticky top-0 z-50 shadow-sm text-white">
+
+      <header className="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm text-gray-900">
         {/* Top Header */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 lg:gap-8">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 shrink-0 transition-transform active:scale-95">
-            <img src="/linkswear.png" alt="Linkswear" className="h-8 sm:h-10 w-auto object-contain" />
+            <img src="/linkswear.png" alt="Linkswear" className="h-10 sm:h-12 lg:h-14 w-auto object-contain" />
           </Link>
 
           {/* Desktop Search Bar */}
           <form onSubmit={handleSearch} className="hidden lg:flex flex-1 max-w-2xl">
-            <div className="flex w-full border border-white/20 rounded-2xl overflow-hidden focus-within:border-primary transition-all bg-white/5 focus-within:bg-white/10 group relative">
+            <div className="flex w-full border border-gray-200 rounded-2xl overflow-hidden focus-within:border-primary transition-all bg-gray-50 focus-within:bg-white group relative">
               <input 
                 type="text" 
                 placeholder="Cari produk premium..." 
-                className="flex-1 px-6 py-2.5 text-sm outline-none bg-transparent text-white placeholder:text-gray-500 pr-10"
+                className="flex-1 px-6 py-2.5 text-sm outline-none bg-transparent text-gray-900 placeholder:text-gray-400 pr-10"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -268,17 +269,17 @@ export default function Navbar() {
 
             <div className="relative">
               <button 
-                className="flex items-center gap-2.5 text-white hover:text-primary transition-all group"
+                className="flex items-center gap-2.5 text-gray-900 hover:text-primary transition-all group"
                 onClick={() => setUserDropdown(!userDropdown)}
               >
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 flex items-center justify-center border border-white/10 group-hover:border-primary-light/30 transition-all overflow-hidden">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200 group-hover:border-primary/30 transition-all overflow-hidden">
                   {loggedIn && user?.profile?.photo_url ? (
                     <img src={user.profile.photo_url} className="w-full h-full object-cover" alt="Profile" />
                   ) : <UserIcon />}
                 </div>
                 <div className="hidden md:block text-left">
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none mb-1">Akun Saya</p>
-                  <p className="text-sm font-black text-white leading-none">
+                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest leading-none mb-1">Akun Saya</p>
+                  <p className="text-sm font-black text-gray-900 leading-none">
                     {loggedIn ? (user?.profile?.full_name?.split(' ')[0] || 'Member') : 'Masuk'}
                   </p>
                 </div>
@@ -321,7 +322,7 @@ export default function Navbar() {
               <div className="relative" ref={notifRef}>
                 <button
                   onClick={() => setOpenNotif(!openNotif)}
-                  className="relative p-2.5 text-white hover:text-primary transition-colors"
+                  className="relative p-2.5 text-gray-900 hover:text-primary transition-colors"
                 >
                   <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
                   {unreadCount > 0 && <span className="absolute top-0 right-0 bg-primary text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold border-2 border-black">{unreadCount > 9 ? '9+' : unreadCount}</span>}
@@ -385,20 +386,20 @@ export default function Navbar() {
             )}
 
             {loggedIn && (
-              <Link to="/wishlist" className="hidden sm:flex relative p-2.5 text-white hover:text-red-500 transition-colors">
+              <Link to="/wishlist" className="hidden sm:flex relative p-2.5 text-gray-900 hover:text-red-500 transition-colors">
                 <HeartIcon />
-                {wishCount > 0 && <span className="absolute top-0 right-0 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold border-2 border-black">{wishCount}</span>}
+                {wishCount > 0 && <span className="absolute top-0 right-0 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold border-2 border-white">{wishCount}</span>}
               </Link>
             )}
 
             {loggedIn && (
               <button 
                 onClick={() => window.dispatchEvent(new Event('openCart'))}
-                className="relative p-2.5 text-white hover:text-primary transition-colors cursor-pointer active:scale-90"
+                className="relative p-2.5 text-gray-900 hover:text-primary transition-colors cursor-pointer active:scale-90"
               >
                 <CartIcon />
                 {cartCount > 0 && (
-                  <span className="absolute top-0 right-0 bg-primary text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold border-2 border-black">{cartCount}</span>
+                  <span className="absolute top-0 right-0 bg-primary text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold border-2 border-white">{cartCount}</span>
                 )}
               </button>
             )}
@@ -416,23 +417,23 @@ export default function Navbar() {
         </div>
 
         {/* Desktop Navigation Bottom */}
-        <div className="hidden lg:block border-t border-white/10 bg-black">
+        <div className="hidden lg:block border-t border-gray-100 bg-white">
           <div className="max-w-7xl mx-auto px-6 flex items-center gap-10 h-12">
             <nav className="flex items-center gap-8">
               {navLinks.map(link => (
-                <Link key={link.label} to={link.href} className="text-sm font-bold text-gray-300 hover:text-primary transition-colors">{link.label}</Link>
+                <Link key={link.label} to={link.href} className="text-sm font-bold text-gray-600 hover:text-primary transition-colors tracking-wide">{link.label}</Link>
               ))}
             </nav>
             <div className="ml-auto flex items-center gap-2 text-sm">
-              <span className="text-gray-500">Butuh bantuan?</span>
-              <span className="font-black text-white italic">Linkswear Care</span>
+              <span className="text-gray-400">Butuh bantuan?</span>
+              <span className="font-black text-primary italic">Linkswear Care</span>
             </div>
           </div>
         </div>
 
         {/* Mobile Search Overlay - Now Truly Global */}
         {searchOpen && (
-          <div className="lg:hidden fixed top-[60px] left-0 right-0 z-[55] bg-black/90 backdrop-blur-3xl border-b border-white/10 animate-in slide-in-from-top duration-300 shadow-2xl overflow-y-auto max-h-[80vh]">
+          <div className="lg:hidden fixed top-[60px] left-0 right-0 z-[55] bg-white/95 backdrop-blur-3xl border-b border-gray-100 animate-in slide-in-from-top duration-300 shadow-2xl overflow-y-auto max-h-[80vh]">
             <div className="px-5 py-6 space-y-6">
               <div className="relative">
                 <form onSubmit={handleSearch}>
@@ -440,13 +441,13 @@ export default function Navbar() {
                     autoFocus
                     type="text" 
                     placeholder="Cari produk, brand, atau bantuan..." 
-                    className="w-full bg-white/10 border border-white/20 rounded-2xl px-5 py-4 text-base outline-none focus:border-primary focus:bg-white/15 transition-all text-white placeholder:text-gray-500 shadow-inner"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 text-base outline-none focus:border-primary focus:bg-white transition-all text-gray-900 placeholder:text-gray-400 shadow-inner"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
                     {searchQuery && (
-                      <button type="button" onClick={clearSearch} className="text-gray-500 hover:text-white p-1">
+                      <button type="button" onClick={clearSearch} className="text-gray-500 hover:text-gray-900 p-1">
                         <CloseIcon />
                       </button>
                     )}
@@ -463,17 +464,17 @@ export default function Navbar() {
                   {/* Results: Pages */}
                   {searchResults.pages.length > 0 && (
                     <div className="space-y-3">
-                      <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em]">Halaman & Bantuan</p>
+                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em]">Halaman & Bantuan</p>
                       <div className="grid grid-cols-1 gap-2">
                         {searchResults.pages.map(page => (
                           <Link 
                             key={page.href} 
                             to={page.href} 
-                            className="flex items-center gap-3 p-3 bg-white/5 rounded-xl border border-white/5 hover:bg-white/10 transition-all"
+                            className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100 hover:bg-gray-100 transition-all"
                             onClick={() => setSearchOpen(false)}
                           >
                             <span className="material-symbols-outlined text-primary text-xl font-black">{page.icon}</span>
-                            <span className="text-sm font-bold text-gray-200">{page.label}</span>
+                            <span className="text-sm font-bold text-gray-900">{page.label}</span>
                           </Link>
                         ))}
                       </div>
@@ -504,18 +505,18 @@ export default function Navbar() {
                   {/* Results: Products */}
                   {searchResults.products.length > 0 && (
                     <div className="space-y-3">
-                      <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em]">Produk Unggulan</p>
+                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em]">Produk Unggulan</p>
                       <div className="space-y-2">
                         {searchResults.products.map(prod => (
                           <Link 
                             key={prod.id} 
                             to={`/product/${prod.id}`} 
-                            className="flex items-center gap-3 p-2 bg-white/5 rounded-xl border border-white/5"
+                            className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl border border-gray-100 hover:bg-gray-100 transition-all"
                             onClick={() => setSearchOpen(false)}
                           >
                             <img src={prod.image_url} alt="" className="w-12 h-12 rounded-lg object-cover" />
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs font-black text-white truncate">{prod.name}</p>
+                              <p className="text-xs font-black text-gray-900 truncate">{prod.name}</p>
                               <p className="text-[10px] font-bold text-gray-500">{prod.brand} • {prod.category}</p>
                             </div>
                             <span className="text-[10px] font-black text-primary px-2 py-1 bg-primary/10 rounded-lg">Rp{prod.price?.toLocaleString()}</span>
@@ -536,7 +537,7 @@ export default function Navbar() {
               )}
             </div>
             {/* Backdrop for closing */}
-            <div className="fixed inset-0 top-[60px] -z-10 bg-black/40 backdrop-blur-sm" onClick={() => setSearchOpen(false)}></div>
+            <div className="fixed inset-0 top-[60px] -z-10 bg-gray-900/40 backdrop-blur-sm" onClick={() => setSearchOpen(false)}></div>
           </div>
         )}
 
@@ -545,20 +546,20 @@ export default function Navbar() {
           <div className="lg:hidden fixed inset-0 top-[60px] z-[55] flex items-start justify-center">
             {/* Backdrop */}
             <div 
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300"
+              className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity duration-300"
               onClick={() => setMenuOpen(false)}
             />
             
             {/* Top Dropdown Panel (Connected to Header) */}
-            <div className="relative w-full bg-zinc-950 border-b border-white/10 px-5 py-4 rounded-b-[1.75rem] flex flex-col gap-4 text-white animate-in slide-in-from-top-5 duration-200 shadow-2xl">
+            <div className="relative w-full bg-white border-b border-gray-100 px-5 py-4 rounded-b-[1.75rem] flex flex-col gap-4 text-gray-900 animate-in slide-in-from-top-5 duration-200 shadow-2xl">
               <div className="space-y-3.5">
-                <p className="text-[9px] font-black text-gray-500 uppercase tracking-[0.3em] text-center">Menu Utama</p>
+                <p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.3em] text-center">Menu Utama</p>
                 <div className="grid grid-cols-1 gap-2">
                   {navLinks.map(link => (
                     <Link 
                       key={link.label} 
                       to={link.href} 
-                      className={`flex items-center justify-center py-2 px-3 rounded-xl transition-all ${location.pathname === link.href ? 'text-primary bg-primary/10 font-black' : 'text-gray-300 hover:text-white hover:bg-white/5'}`} 
+                      className={`flex items-center justify-center py-2 px-3 rounded-xl transition-all ${location.pathname === link.href ? 'text-primary bg-primary/10 font-black' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'}`} 
                       onClick={() => setMenuOpen(false)}
                     >
                       <span className="font-bold text-xs tracking-wider truncate">{link.label}</span>
@@ -569,12 +570,12 @@ export default function Navbar() {
                 {!loggedIn && (
                   <div className="grid grid-cols-2 gap-2 pt-1.5">
                     <Link to="/login" className="bg-primary text-white text-center py-2 rounded-xl font-black text-xs shadow-xl shadow-primary/20" onClick={() => setMenuOpen(false)}>Masuk</Link>
-                    <Link to="/register" className="bg-white/10 text-white text-center py-2 rounded-xl font-black text-xs border border-white/10" onClick={() => setMenuOpen(false)}>Daftar</Link>
+                    <Link to="/register" className="bg-white text-gray-900 text-center py-2 rounded-xl font-black text-xs border border-gray-200 hover:bg-gray-50" onClick={() => setMenuOpen(false)}>Daftar</Link>
                   </div>
                 )}
               </div>
 
-              <div className="pt-3 border-t border-white/5 text-center flex items-center justify-center gap-1.5 text-[11px]">
+              <div className="pt-3 border-t border-gray-100 text-center flex items-center justify-center gap-1.5 text-[11px]">
                 <span className="text-gray-500">Butuh bantuan?</span>
                 <Link to="/contact" className="text-primary font-black" onClick={() => setMenuOpen(false)}>Hubungi Linkswear Care</Link>
               </div>
@@ -585,7 +586,7 @@ export default function Navbar() {
 
       {/* Modern Floating Bottom Navigation for Mobile */}
       <div className="lg:hidden fixed bottom-6 left-0 right-0 z-[100] px-5 flex justify-center pointer-events-none">
-        <nav className="w-full max-w-sm bg-black/80 backdrop-blur-2xl border border-white/10 px-10 py-3.5 flex items-center justify-between shadow-[0_15px_50px_rgba(0,0,0,0.5)] rounded-[2.5rem] pointer-events-auto transition-transform active:scale-[0.98]">
+        <nav className="w-full max-w-sm bg-white/95 backdrop-blur-2xl border border-gray-200 px-10 py-3.5 flex items-center justify-between shadow-[0_15px_50px_rgba(0,0,0,0.08)] rounded-[2.5rem] pointer-events-auto transition-transform active:scale-[0.98]">
           <Link to="/" className={`flex flex-col items-center gap-1.5 transition-all ${location.pathname === '/' ? 'text-primary scale-110' : 'text-gray-400'}`}>
             <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             <span className="text-[9px] font-black uppercase tracking-wider">Home</span>

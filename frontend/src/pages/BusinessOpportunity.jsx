@@ -59,7 +59,7 @@ const BusinessOpportunity = () => {
   };
 
   return (
-    <div className="min-h-screen overflow-hidden" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="min-h-screen overflow-hidden">
       <SEO 
         title="Peluang Bisnis fashion - Linkswear"
         description="Bangun bisnis fashion premium tanpa modal dan tanpa stok. Jadilah mitra Linkswear dan nikmati komisi berkelanjutan melalui sistem afiliasi kami."
@@ -274,7 +274,7 @@ const BusinessOpportunity = () => {
               </button>
               <button
                 onClick={() => setActiveSim(10)}
-                className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-all duration-300 ${activeSim === 10 ? 'bg-[#C62828] text-white shadow-md' : 'text-gray-500 hover:text-gray-800'}`}
+                className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-all duration-300 ${activeSim === 10 ? 'bg-[#C62828] text-white shadow-md' : 'text-gray-500 hover:text-slate-800'}`}
               >
                 Duplikasi 10 Orang
               </button>

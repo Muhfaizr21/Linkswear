@@ -9,12 +9,12 @@ import { PUBLIC_API_BASE, fetchJson } from './api';
 
 // Default themes jika API gagal atau belum ada config
 const DEFAULT_THEME = {
-  'theme_primary': '#E11D48',
-  'theme_primary_dark': '#BE123C',
-  'theme_primary_light': '#FB7185',
-  'theme_secondary': '#06d6a0',
-  'theme_accent': '#EAB308',
-  'theme_radius': '1rem',
+  'theme_primary': '#002B15',
+  'theme_primary_dark': '#001A0D',
+  'theme_primary_light': '#004D26',
+  'theme_secondary': '#F5F5F0',
+  'theme_accent': '#D2B48C',
+  'theme_radius': '0rem',
   'theme_font_heading': "'Plus Jakarta Sans', sans-serif",
   'theme_font_body': "'Inter', sans-serif",
 };

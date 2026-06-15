@@ -11,6 +11,7 @@ import MaintenancePage from './pages/MaintenancePage';
 import { getStoredUser, isAdminUser } from './lib/auth';
 import { captureAffiliate } from './lib/api';
 import { Toaster } from 'react-hot-toast';
+import ConfirmProvider from './components/ConfirmProvider';
 
 // ── Protected Route Wrapper ─────────
 function ProtectedRoute({ children }) {
@@ -123,7 +124,7 @@ import { ThemeProvider } from './context/ThemeContext';
 function NavbarManager({ maintenanceActive }) {
   const location = useLocation();
   if (maintenanceActive) return null;
-  const hidePaths = ['/admin', '/merchant', '/affiliate', '/invoice', '/packing-slip'];
+  const hidePaths = ['/admin', '/merchant', '/affiliate', '/invoice', '/packing-slip', '/login', '/register', '/forgot-password', '/reset-password'];
   if (hidePaths.some(path => location.pathname.startsWith(path))) return null;
   return (
     <>
@@ -137,9 +138,33 @@ function NavbarManager({ maintenanceActive }) {
 function FooterManager({ maintenanceActive }) {
   const location = useLocation();
   if (maintenanceActive) return null;
-  const hidePaths = ['/admin', '/merchant', '/affiliate', '/invoice', '/packing-slip'];
+  const hidePaths = ['/admin', '/merchant', '/affiliate', '/invoice', '/packing-slip', '/login', '/register', '/forgot-password', '/reset-password'];
   if (hidePaths.some(path => location.pathname.startsWith(path))) return null;
   return <Footer />;
+}
+
+// ── Ghost Banner ─────────────────
+function GhostBanner() {
+  const originalToken = localStorage.getItem('original_token');
+  const user = getStoredUser();
+  if (!originalToken || !user) return null;
+
+  const returnToAdmin = () => {
+    localStorage.setItem('token', originalToken);
+    localStorage.setItem('user', localStorage.getItem('original_user'));
+    localStorage.removeItem('original_token');
+    localStorage.removeItem('original_user');
+    window.location.href = '/admin';
+  };
+
+  return (
+    <div style={{ position: 'relative', zIndex: 9999, background: '#f59e0b', color: '#fff', padding: '10px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 'bold' }}>
+      <span>Anda sedang Ghost Login sebagai: {user.profile?.full_name || user.email} ({user.role})</span>
+      <button onClick={returnToAdmin} style={{ background: '#fff', color: '#f59e0b', padding: '5px 15px', borderRadius: '4px', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>
+        Kembali ke Admin
+      </button>
+    </div>
+  );
 }
 
 import RecommendedSection from './components/RecommendedSection';
@@ -316,7 +341,9 @@ function AppContent() {
   return (
     <div className={`min-h-screen flex flex-col ${isPanel ? 'bg-slate-50' : 'bg-white'}`}>
       <ScrollToTop />
-      <Toaster position="top-right" reverseOrder={false} />
+      <Toaster position="top-right" reverseOrder={false} containerStyle={{ zIndex: 9999999 }} />
+      <ConfirmProvider />
+      <GhostBanner />
       <NavbarManager maintenanceActive={maintenance.active} />
       <div className={`flex-1 ${isPanel ? '' : 'bg-white'}`}>
         <Routes>

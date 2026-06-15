@@ -81,7 +81,7 @@ func SeedAll(db *gorm.DB) {
 	seedRBAC(db)
 	seedDefaultRoles(db) // Create default admin roles with permissions
 	SeedConfigs(db)
-	seedBlogs(db)
+	SeedBlogs(db)
 	seedBanners(db)
 
 	// 7. Seed Network (Live Affiliate Hierarchy)
@@ -400,11 +400,12 @@ func seedProducts(db *gorm.DB, categories map[string]uint, merchants []models.Me
 			Status:      "active",
 			IsMaster:    true,    // SEMUA produk yang dibuat di pusat adalah Master Product
 			MerchantID:  PusatID, // Set Pusat as the official owner of Master Products
-			SupplierID:  suppliers[i%len(suppliers)].ID,
 			Stock:       100, // Initial master stock
 			Rating:      0,
 			Reviews:     0,
 		}
+		supID := suppliers[i%len(suppliers)].ID
+		prod.SupplierID = &supID
 		db.Create(&prod)
 
 		// Create Variant
@@ -737,57 +738,57 @@ func SeedConfigs(db *gorm.DB) {
 	}
 }
 
-func seedBlogs(db *gorm.DB) {
-	fmt.Println("  -> Seeding 5 Premium Blog Posts...")
+func SeedBlogs(db *gorm.DB) {
+	fmt.Println("  -> Seeding 5 Fashion Blog Posts...")
 	blogs := []models.BlogPost{
 		{
-			Title:    "Rahasia Kulit Glowing dalam 7 Hari",
-			Slug:     "rahasia-kulit-glowing-7-hari",
-			Summary:  "Pelajari langkah-langkah mudah untuk mendapatkan kulit cerah dan sehat hanya dalam satu minggu.",
-			Content:  "Memiliki kulit glowing bukan lagi impian. Dengan rutinitas yang tepat dan penggunaan produk yang mengandung Vitamin C serta Niacinamide, Anda bisa melihat perubahan signifikan. <br /><br />Hari 1: Double Cleansing<br />Hari 2: Eksfoliasi Lembut<br />Hari 3: Hidrasi Maksimal dengan Essence<br />Hari 4-7: Fokus pada nutrisi serum.",
-			Author:   "Dr. Sarah Glow",
-			Category: "Tips Skincare",
-			Image:    "photo-1556228578-0d85b1a4d571",
+			Title:    "Panduan Memilih Kaos Basic yang Awet Bertahun-tahun",
+			Slug:     "panduan-memilih-kaos-basic",
+			Summary:  "Tidak semua kaos polos diciptakan sama. Pelajari cara memilih kaos basic berkualitas yang tidak gampang melar dan pudar.",
+			Content:  "Kaos basic adalah pondasi dari setiap lemari pakaian (wardrobe). Namun, seringkali kita membeli kaos yang baru dicuci beberapa kali sudah melar atau warnanya pudar.<br /><br /><strong>1. Perhatikan Jahitan:</strong> Pastikan jahitan di bagian kerah (rib) dan pundak kuat (biasanya menggunakan jahitan rantai).<br /><strong>2. Cek Ketebalan Bahan:</strong> Ketebalan seperti 24s atau 30s adalah standar yang nyaman untuk iklim tropis.<br /><strong>3. Kualitas Katun:</strong> Pilih 100% Cotton Combed yang terasa lembut di kulit dan menyerap keringat dengan baik.",
+			Author:   "Style Editor",
+			Category: "Fashion Tips",
+			Image:    "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80",
 			Status:   "published",
 		},
 		{
-			Title:    "Double Cleansing: Mengapa Ini Penting?",
-			Slug:     "pentingnya-double-cleansing",
-			Summary:  "Banyak yang melewatkan langkah ini, padahal double cleansing adalah kunci kulit bebas jerawat.",
-			Content:  "Double cleansing adalah proses membersihkan wajah dua kali. Pertama menggunakan pembersih berbasis minyak (oil-based) untuk mengangkat makeup dan sunscreen, kemudian diikuti dengan pembersih berbasis air (water-based) untuk membersihkan sisa kotoran dan keringat.",
-			Author:   "Admin Linkswear",
+			Title:    "Streetwear 101: Tampil Kece Tanpa Harus Ribet",
+			Slug:     "panduan-gaya-streetwear-pria",
+			Summary:  "Gaya streetwear tidak melulu harus memakai barang branded dari ujung kepala sampai kaki. Ini rahasianya.",
+			Content:  "Streetwear berakar dari budaya jalanan, skate, dan hip-hop yang mengutamakan kebebasan berekspresi dan kenyamanan.<br /><br />Kunci utama streetwear adalah siluet yang sedikit longgar (oversized), pemakaian sneakers yang statement, dan teknik layering. Anda bisa mulai dengan memadukan oversized t-shirt Linkswear, celana cargo atau baggy jeans, dan melengkapinya dengan outer seperti jaket denim atau hoodie.",
+			Author:   "Linkswear Team",
+			Category: "Style Guide",
+			Image:    "https://images.unsplash.com/photo-1512353087810-254cb3659f1d?w=800&q=80",
+			Status:   "published",
+		},
+		{
+			Title:    "Mengenal Bahan Kaos: Perbedaan Cotton Combed 24s dan 30s",
+			Slug:     "perbedaan-bahan-cotton-combed-24s-dan-30s",
+			Summary:  "Sering bingung melihat angka 24s dan 30s saat membeli kaos? Kami jelaskan perbedaan dan fungsi masing-masing.",
+			Content:  "Angka pada Cotton Combed (20s, 24s, 30s, 40s) menunjukkan ketebalan benang. Semakin besar angkanya, semakin tipis benangnya.<br /><br /><strong>Cotton Combed 20s:</strong> Paling tebal, kaku, dan cenderung panas. Cocok untuk daerah dingin.<br /><strong>Cotton Combed 24s:</strong> Tebal namun lebih lembut dari 20s. Sangat awet dan tidak menerawang, banyak digunakan oleh brand lokal.<br /><strong>Cotton Combed 30s:</strong> Tipis, sangat sejuk, dan jatuh di badan. Pilihan terpopuler untuk distro di daerah beriklim tropis panas seperti Indonesia.",
+			Author:   "Fabric Expert",
 			Category: "Edukasi",
-			Image:    "photo-1556228578-0d85b1a4d571",
+			Image:    "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&q=80",
 			Status:   "published",
 		},
 		{
-			Title:    "Panduan Memilih Sunscreen untuk Kulit Berminyak",
-			Slug:     "panduan-sunscreen-kulit-berminyak",
-			Summary:  "Jangan takut lengket! Ini tips memilih sunscreen yang ringan dan matte untuk kulit berminyak.",
-			Content:  "Pemilik kulit berminyak seringkali menghindari sunscreen karena takut wajah semakin berminyak. Padahal, saat ini sudah banyak formula 'Watery Essence' atau 'Gel' yang memberikan hasil akhir matte dan sangat ringan di kulit.",
-			Author:   "Beauty Expert",
-			Category: "Skincare",
-			Image:    "photo-1556228578-0d85b1a4d571",
+			Title:    "Warna-warna Baju yang Cocok untuk Kulit Sawo Matang",
+			Slug:     "warna-baju-untuk-kulit-sawo-matang",
+			Summary:  "Pria berkulit sawo matang bisa tampil sangat eksotis dan maskulin jika memilih palet warna pakaian yang tepat.",
+			Content:  "Mayoritas pria Indonesia memiliki kulit sawo matang. Memilih warna pakaian yang tepat bisa membuat kulit terlihat lebih cerah dan sehat.<br /><br /><strong>Warna yang direkomendasikan:</strong><br />- Navy Blue (Biru Dongker)<br />- Olive Green (Hijau Zaitun)<br />- Maroon (Merah Hati)<br />- Earth Tones (Coklat, Krem, Mustard)<br /><br />Hindari warna-warna neon atau pastel yang terlalu pucat karena dapat membuat kulit terlihat kusam.",
+			Author:   "Style Editor",
+			Category: "Fashion Tips",
+			Image:    "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80",
 			Status:   "published",
 		},
 		{
-			Title:    "Makanan yang Membantu Mencerahkan Kulit dari Dalam",
-			Slug:     "makanan-pencerah-kulit-alami",
-			Summary:  "Skincare saja tidak cukup. Konsumsi makanan ini untuk hasil kulit yang lebih maksimal.",
-			Content:  "Apa yang Anda makan tercermin pada kulit Anda. Makanan kaya antioksidan seperti berry, alpukat, dan sayuran hijau sangat membantu dalam proses regenerasi sel kulit dan melawan radikal bebas penyebab kusam.",
-			Author:   "Nutrionist",
-			Category: "Lifestyle",
-			Image:    "photo-1556228578-0d85b1a4d571",
-			Status:   "published",
-		},
-		{
-			Title:    "Promo Spesial Linkswear: Skin Barrier Reborn",
-			Slug:     "promo-skin-barrier-reborn",
-			Summary:  "Dapatkan paket spesial perbaikan skin barrier dengan harga eksklusif bulan ini.",
-			Content:  "Kami mengerti betapa frustrasinya saat skin barrier rusak. Oleh karena itu, bulan ini Linkswear menghadirkan paket 'Barrier Saver' yang terdiri dari Gentle Cleanser, Ceramide Toner, dan Moisturizer dengan diskon hingga 30%!",
+			Title:    "Promo Spesial Linkswear: Paket Bundle Hemat",
+			Slug:     "promo-paket-bundle-linkswear",
+			Summary:  "Beli lebih banyak, bayar lebih murah! Upgrade isi lemarimu dengan paket bundle khusus minggu ini.",
+			Content:  "Membangun capsule wardrobe yang solid butuh beberapa potong kaos basic dengan kualitas terbaik. Untuk memudahkanmu, Linkswear menghadirkan promo Paket Bundle Hemat!<br /><br />Dapatkan 3 pcs Premium Oversized Tee (warna bisa pilih) hanya dengan Rp 300.000 (Harga normal Rp 375.000). Promo ini hanya berlaku hingga akhir bulan dan selama persediaan masih ada.",
 			Author:   "Promo Team",
 			Category: "Promo",
-			Image:    "photo-1556228578-0d85b1a4d571",
+			Image:    "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800&q=80",
 			Status:   "published",
 		},
 	}
@@ -801,7 +802,6 @@ func seedBlogs(db *gorm.DB) {
 			db.Create(&b)
 		} else {
 			// Jika ada, update kontennya agar seeder selalu sinkron dengan konten terbaru
-			// Menggunakan Updates(b) pada objek 'existing' yang sudah punya ID (Primary Key)
 			db.Model(&existing).Updates(b)
 		}
 	}
@@ -811,34 +811,34 @@ func seedBanners(db *gorm.DB) {
 	fmt.Println("  -> Seeding Premium Home Banners...")
 	banners := []models.Banner{
 		{
-			Title:    "Official Store Medan",
-			SubTitle: "Buka sekarang! Nikmati promo pengiriman gratis FREE ONGKIR ke seluruh wilayah Sumatera Utara.",
-			Badge:    "NEW STORE",
-			Offer:    "FREE ONGKIR",
-			Image:    "photo-1556228578-0d85b1a4d571",
-			BgColor:  "#3b82f6",
+			Title:    "Elegance in Every Thread",
+			SubTitle: "Temukan koleksi pakaian pria premium terbaru kami. Dirancang khusus untuk kenyamanan dan gaya maksimal di setiap kesempatan.",
+			Badge:    "NEW ARRIVAL",
+			Offer:    "EKSKLUSIF",
+			Image:    "https://images.unsplash.com/photo-1594938298598-718890fc26cb?w=1200&q=80",
+			BgColor:  "#0f172a", // Slate 900
 			Link:     "/shop",
 			Order:    1,
 			IsActive: true,
 		},
 		{
-			Title:    "Ramadan Glow Sale",
-			SubTitle: "Dapatkan paket perawatan kulit terbaik untuk tampil maksimal di hari raya. Stok terbatas!",
-			Badge:    "PROMO RAMADAN",
-			Offer:    "UP TO 50% OFF",
-			Image:    "photo-1612817288484-6f916006741a",
-			BgColor:  "#059669",
+			Title:    "Premium Grooming Essentials",
+			SubTitle: "Tingkatkan rutinitas perawatan Anda dengan rangkaian produk grooming pria terbaik yang diformulasikan oleh para ahli.",
+			Badge:    "BEST SELLER",
+			Offer:    "HEMAT 20%",
+			Image:    "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=1200&q=80",
+			BgColor:  "#1e293b", // Slate 800
 			Link:     "/shop",
 			Order:    2,
 			IsActive: true,
 		},
 		{
-			Title:    "Morning Routine Essentials",
-			SubTitle: "Lengkapi koleksi harianmu dengan produk premium pilihan para ahli kecantikan Linkswear.",
+			Title:    "Urban Professional Look",
+			SubTitle: "Tampil lebih percaya diri dan elegan dengan koleksi kemeja dan outerwear eksklusif dari Linkswear.",
 			Badge:    "TRENDING",
-			Offer:    "BEST SELLER",
-			Image:    "photo-1596462502278-27bfdc4033c8",
-			BgColor:  "#6366f1",
+			Offer:    "SHOP NOW",
+			Image:    "https://images.unsplash.com/photo-1617137968427-85924c800a22?w=1200&q=80",
+			BgColor:  "#4f46e5", // Indigo 600
 			Link:     "/shop",
 			Order:    3,
 			IsActive: true,

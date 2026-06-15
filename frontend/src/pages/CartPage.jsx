@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BUYER_API_BASE, PUBLIC_API_BASE, fetchJson, formatImage } from '../lib/api';
 import SEO from '../components/SEO';
 import { ProductCard } from '../components/ProductSection';
-
 export default function CartPage() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
@@ -12,15 +11,14 @@ export default function CartPage() {
   const [coupon, setCoupon] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
   const [crossSells, setCrossSells] = useState([]);
-
   const loadCart = useCallback(async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
       if (!token) {
-          setItems([]);
-          setLoading(false);
-          return;
+        setItems([]);
+        setLoading(false);
+        return;
       }
       const resp = await fetchJson(`${BUYER_API_BASE}/cart`);
       const cartItems = resp.items || resp.Items || [];
@@ -31,9 +29,9 @@ export default function CartPage() {
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => { loadCart(); }, [loadCart]);
-
+  useEffect(() => {
+    loadCart();
+  }, [loadCart]);
   useEffect(() => {
     const loadCrossSells = async () => {
       if (items.length === 0) {
@@ -58,12 +56,11 @@ export default function CartPage() {
 
       // Filter out items already in the cart
       const filteredIds = ids.filter(id => !items.some(item => item.product_id === id));
-
       if (filteredIds.length === 0) {
         try {
           const url = `${PUBLIC_API_BASE}/products/recommended?limit=5`;
           const resp = await fetchJson(url);
-          const data = Array.isArray(resp) ? resp : (resp.data || []);
+          const data = Array.isArray(resp) ? resp : resp.data || [];
           const finalData = data.filter(p => !items.some(item => item.product_id === p.id));
           setCrossSells(finalData.slice(0, 5));
         } catch (e) {
@@ -72,16 +69,15 @@ export default function CartPage() {
         }
         return;
       }
-
       try {
         const url = `${PUBLIC_API_BASE}/products?ids=${JSON.stringify(filteredIds)}`;
         const resp = await fetchJson(url);
-        const data = Array.isArray(resp) ? resp : (resp.data || []);
+        const data = Array.isArray(resp) ? resp : resp.data || [];
         const finalData = data.filter(p => !items.some(item => item.product_id === p.id));
         if (finalData.length === 0) {
           const urlRec = `${PUBLIC_API_BASE}/products/recommended?limit=5`;
           const respRec = await fetchJson(urlRec);
-          const dataRec = Array.isArray(respRec) ? respRec : (respRec.data || []);
+          const dataRec = Array.isArray(respRec) ? respRec : respRec.data || [];
           const finalDataRec = dataRec.filter(p => !items.some(item => item.product_id === p.id));
           setCrossSells(finalDataRec.slice(0, 5));
         } else {
@@ -93,11 +89,9 @@ export default function CartPage() {
     };
     loadCrossSells();
   }, [items]);
-
   const updateQty = async (id, variantId, productId, merchantId, currentQty, delta) => {
     const newQty = Math.max(1, currentQty + delta);
     if (newQty === currentQty) return;
-
     try {
       await fetchJson(`${BUYER_API_BASE}/cart/add`, {
         method: 'POST',
@@ -114,29 +108,26 @@ export default function CartPage() {
       alert(_err.message);
     }
   };
-
   const removeItem = async (productId, variantId) => {
-    if (!window.confirm('Hapus item ini?')) return;
+    if (!(await window.appConfirm('Hapus item ini?'))) return;
     try {
       let url = `${BUYER_API_BASE}/cart/item?product_id=${productId}`;
       if (variantId) url += `&variant_id=${variantId}`;
-      
-      await fetchJson(url, { method: 'DELETE' });
+      await fetchJson(url, {
+        method: 'DELETE'
+      });
       window.dispatchEvent(new Event('cartUpdate'));
       setItems(prev => prev.filter(item => !(item.product_id === productId && item.product_variant_id === variantId)));
     } catch (_err) {
       alert(_err.message);
     }
   };
-
   const [user, setUser] = useState(null);
-
   useEffect(() => {
     const userData = localStorage.getItem('user');
     if (userData) setUser(JSON.parse(userData));
   }, []);
-
-  const getItemPrice = (item) => {
+  const getItemPrice = item => {
     const isMitra = user?.role === 'mitra' || user?.role === 'affiliate';
     if (isMitra) {
       if (item.product_variant?.wholesale_price > 0) return item.product_variant.wholesale_price;
@@ -144,28 +135,18 @@ export default function CartPage() {
     }
     return item.product_variant?.price || item.product?.price || 0;
   };
-
   const subtotal = items.reduce((sum, item) => sum + getItemPrice(item) * item.quantity, 0);
   const discount = couponApplied ? subtotal * 0.1 : 0;
   const shipping = subtotal > 500000 || subtotal === 0 ? 0 : 15000;
   const total = subtotal - discount + shipping;
-
-  if (loading) return (
-     <main className="min-h-screen bg-gray-50 flex items-center justify-center">
+  if (loading) return <main className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
            <p className="text-gray-500 font-bold">Sinkronisasi Keranjang...</p>
         </div>
-     </main>
-  );
-
-  return (
-    <main className="bg-gray-50 min-h-screen">
-      <SEO 
-        title="Keranjang Belanja - Linkswear"
-        description="Kelola belanjaan Anda di Linkswear. Nikmati kemudahan berbelanja produk Fashion terbaik."
-        noindex={true}
-      />
+     </main>;
+  return <main className="bg-gray-50 min-h-screen">
+      <SEO title="Keranjang Belanja - Linkswear" description="Kelola belanjaan Anda di Linkswear. Nikmati kemudahan berbelanja produk Fashion terbaik." noindex={true} />
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-700 to-blue-900 text-white py-12">
         <div className="max-w-7xl mx-auto px-6">
@@ -179,17 +160,14 @@ export default function CartPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-10">
-        {items.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center shadow-sm">
+        {items.length === 0 ? <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center shadow-sm">
             <div className="text-6xl mb-4">🛒</div>
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Keranjang Kosong</h2>
             <p className="text-gray-500 mb-8">Kamu belum menambahkan produk ke keranjang.</p>
             <Link to="/shop" className="bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors">
               Mulai Belanja
             </Link>
-          </div>
-        ) : (
-          <div className="flex flex-col lg:flex-row gap-8">
+          </div> : <div className="flex flex-col lg:flex-row gap-8">
             {/* Cart Items */}
             <div className="flex-1">
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -203,23 +181,22 @@ export default function CartPage() {
                 </div>
                 
                 <div className="divide-y divide-gray-100">
-                  {Object.entries(
-                    items.reduce((acc, item) => {
-                      const mId = item.merchant_id || '00000000-0000-0000-0000-000000000000';
-                      const mName = item.merchant?.store_name || 'Linkswear (Pusat)';
-                      if (!acc[mId]) acc[mId] = { name: mName, items: [] };
-                      acc[mId].items.push(item);
-                      return acc;
-                    }, {})
-                  ).map(([mId, group]) => (
-                    <div key={mId} className="border-b-4 border-gray-50 last:border-b-0">
+                  {Object.entries(items.reduce((acc, item) => {
+                const mId = item.merchant_id || '00000000-0000-0000-0000-000000000000';
+                const mName = item.merchant?.store_name || 'Linkswear (Pusat)';
+                if (!acc[mId]) acc[mId] = {
+                  name: mName,
+                  items: []
+                };
+                acc[mId].items.push(item);
+                return acc;
+              }, {})).map(([mId, group]) => <div key={mId} className="border-b-4 border-gray-50 last:border-b-0">
                       <div className="px-6 py-3 bg-gray-50 border-b border-gray-100 flex items-center gap-2">
                         <span className="material-symbols-outlined text-blue-600 text-sm">storefront</span>
                         <span className="font-bold text-gray-800 text-sm uppercase tracking-wide">{group.name}</span>
                       </div>
                       <div className="divide-y divide-gray-100">
-                        {group.items.map(item => (
-                          <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-5 items-center bg-white hover:bg-slate-50 transition-colors">
+                        {group.items.map(item => <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-5 items-center bg-white hover:bg-slate-50 transition-colors">
                             <div className="md:col-span-5 flex items-center gap-4">
                               <Link to={`/product/${item.product?.slug || item.product_id}`} className="w-20 h-20 rounded-xl overflow-hidden bg-gray-50 flex-shrink-0 border border-gray-100">
                            <img src={formatImage(item.product?.image)} alt={item.product?.name} className="w-full h-full object-cover" />
@@ -229,9 +206,7 @@ export default function CartPage() {
                            <Link to={`/product/${item.product?.slug || item.product_id}`} className="text-sm font-bold text-gray-800 hover:text-blue-600 transition-colors line-clamp-2 leading-snug">
                              {item.product?.name}
                            </Link>
-                           {item.product_variant?.name !== "Default" && (
-                              <span className="text-[10px] text-gray-400 font-bold uppercase mt-1 block">Varian: {item.product_variant?.name}</span>
-                           )}
+                           {item.product_variant?.name !== "Default" && <span className="text-[10px] text-gray-400 font-bold uppercase mt-1 block">Varian: {item.product_variant?.name}</span>}
                          </div>
                        </div>
                        <div className="md:col-span-2 text-center">
@@ -248,18 +223,13 @@ export default function CartPage() {
                          <div className="text-sm font-black text-gray-900">Rp{(getItemPrice(item) * item.quantity).toLocaleString('id')}</div>
                        </div>
                        <div className="md:col-span-1 flex justify-center">
-                         <button
-                           onClick={() => removeItem(item.product_id, item.product_variant_id)}
-                           className="w-10 h-10 rounded-xl bg-red-50 hover:bg-red-500 text-red-400 hover:text-white flex items-center justify-center transition-all group"
-                         >
+                         <button onClick={() => removeItem(item.product_id, item.product_variant_id)} className="w-10 h-10 rounded-xl bg-red-50 hover:bg-red-500 text-red-400 hover:text-white flex items-center justify-center transition-all group">
                            <i className="bx bx-trash text-lg"></i>
                          </button>
                        </div>
-                     </div>
-                   ))}
+                     </div>)}
                    </div>
-                   </div>
-                   ))}
+                   </div>)}
                  </div>
                </div>
 
@@ -268,25 +238,16 @@ export default function CartPage() {
                     <i className="bx bxs-coupon text-blue-600"></i> Kode Kupon
                  </h3>
                  <div className="flex gap-3">
-                   <input
-                     type="text"
-                     value={coupon}
-                     onChange={e => setCoupon(e.target.value)}
-                     placeholder="Masukkan kode kupon..."
-                     className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-400 transition-colors font-medium"
-                   />
-                   <button
-                     onClick={() => { if (coupon.toUpperCase() === 'SAHABAT10') setCouponApplied(true); }}
-                     className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3 rounded-xl text-sm transition-all shadow-lg shadow-blue-100 active:scale-95"
-                   >
+                   <input type="text" value={coupon} onChange={e => setCoupon(e.target.value)} placeholder="Masukkan kode kupon..." className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-400 transition-colors font-medium" />
+                   <button onClick={() => {
+                if (coupon.toUpperCase() === 'SAHABAT10') setCouponApplied(true);
+              }} className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3 rounded-xl text-sm transition-all shadow-lg shadow-blue-100 active:scale-95">
                      Terapkan
                    </button>
                  </div>
-                 {couponApplied && (
-                   <div className="mt-3 text-xs bg-green-50 text-green-700 px-4 py-2 rounded-lg font-bold flex items-center gap-2">
+                 {couponApplied && <div className="mt-3 text-xs bg-green-50 text-green-700 px-4 py-2 rounded-lg font-bold flex items-center gap-2">
                       <i className="bx bxs-check-circle"></i> Kupon Berhasil! Diskon 10%
-                   </div>
-                 )}
+                   </div>}
                </div>
              </div>
 
@@ -298,12 +259,10 @@ export default function CartPage() {
                      <span>Subtotal ({items.length} item)</span>
                      <span className="font-bold text-gray-900">Rp{subtotal.toLocaleString('id')}</span>
                    </div>
-                   {couponApplied && (
-                     <div className="flex justify-between text-green-600 font-bold">
+                   {couponApplied && <div className="flex justify-between text-green-600 font-bold">
                        <span>Diskon Kupon</span>
                        <span>-Rp{discount.toLocaleString('id')}</span>
-                     </div>
-                   )}
+                     </div>}
                    <div className="flex justify-between text-gray-500 font-medium">
                      <span>Ongkos Kirim</span>
                      <span className={shipping === 0 ? 'text-green-600 font-bold' : 'font-bold text-gray-900'}>
@@ -315,10 +274,7 @@ export default function CartPage() {
                      <span className="text-blue-700">Rp{total.toLocaleString('id')}</span>
                    </div>
                  </div>
-                 <button
-                   onClick={() => navigate('/checkout')}
-                   className="w-full mt-8 bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl transition-all shadow-xl shadow-blue-500/20 active:scale-95 flex items-center justify-center gap-2"
-                 >
+                 <button onClick={() => navigate('/checkout')} className="w-full mt-8 bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl transition-all shadow-xl shadow-blue-500/20 active:scale-95 flex items-center justify-center gap-2">
                    Checkout Now <i className="bx bx-right-arrow-alt text-xl"></i>
                  </button>
                  <Link to="/shop" className="w-full mt-4 flex items-center justify-center font-bold text-gray-400 hover:text-blue-600 transition-colors text-sm">
@@ -331,29 +287,21 @@ export default function CartPage() {
                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none">Secure Payment</span>
                     </div>
                    <div className="flex justify-center gap-3 opacity-30 grayscale hover:grayscale-0 transition-all">
-                     {['VISA', 'MC', 'BCA', 'BWA'].map(m => (
-                       <span key={m} className="text-[9px] bg-gray-100 border border-gray-200 px-1.5 py-0.5 rounded font-black text-gray-500">{m}</span>
-                     ))}
+                     {['VISA', 'MC', 'BCA', 'BWA'].map(m => <span key={m} className="text-[9px] bg-gray-100 border border-gray-200 px-1.5 py-0.5 rounded font-black text-gray-500">{m}</span>)}
                    </div>
                  </div>
                </div>
             </div>
-            {crossSells.length > 0 && (
-              <div className="mt-16 w-full border-t border-gray-100 pt-12">
+            {crossSells.length > 0 && <div className="mt-16 w-full border-t border-gray-100 pt-12">
                 <div className="mb-8">
                   <h2 className="text-2xl font-black text-gray-900">Mungkin Kamu Butuhkan 🛍️</h2>
                   <p className="text-slate-500 text-sm mt-1">Produk pelengkap yang cocok untuk belanjaan kamu.</p>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                  {crossSells.map(p => (
-                    <ProductCard key={p.id} product={p} />
-                  ))}
+                  {crossSells.map(p => <ProductCard key={p.id} product={p} />)}
                 </div>
-              </div>
-            )}
-          </div>
-        )}
+              </div>}
+          </div>}
        </div>
-     </main>
-  );
+     </main>;
 }

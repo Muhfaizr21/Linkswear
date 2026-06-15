@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { PUBLIC_API_BASE, BUYER_API_BASE, fetchJson, formatImage } from '../lib/api';
 import { isAuthenticated } from '../lib/auth';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, ChevronLeft, ChevronRight } from 'lucide-react';
 import ReviewSection from '../components/ReviewSection';
 import RecommendedSection from '../components/RecommendedSection';
 import SEO from '../components/SEO';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+
 
 function StarRating({ rating, size = 16 }) {
   return (
@@ -67,7 +68,7 @@ export default function ProductDetailPage() {
         
         return (
           <div className="flex items-baseline gap-4 mb-2">
-            <div className="text-4xl sm:text-5xl font-black text-blue-600">
+            <div className="text-4xl sm:text-5xl font-black text-gray-900">
               Rp{price.toLocaleString('id-ID')}
             </div>
             {isWholesale && selectedVariant.wholesale_price > 0 && (
@@ -92,7 +93,7 @@ export default function ProductDetailPage() {
           
           return (
             <div className="flex items-baseline gap-4 mb-2">
-              <div className="text-3xl sm:text-4xl font-black text-blue-600">
+              <div className="text-3xl sm:text-4xl font-black text-gray-900">
                 {minPrice === maxPrice 
                   ? `Rp${minPrice.toLocaleString('id-ID')}` 
                   : `Rp${minPrice.toLocaleString('id-ID')} - Rp${maxPrice.toLocaleString('id-ID')}`}
@@ -114,7 +115,7 @@ export default function ProductDetailPage() {
     
     return (
       <div className="flex items-baseline gap-4 mb-2">
-        <div className="text-4xl sm:text-5xl font-black text-blue-600">
+        <div className="text-4xl sm:text-5xl font-black text-gray-900">
           Rp{price.toLocaleString('id-ID')}
         </div>
         {isWholesale && product.wholesale_price > 0 && (
@@ -436,7 +437,7 @@ export default function ProductDetailPage() {
 
   if (loading) return (
     <div className="min-h-[80vh] flex flex-col items-center justify-center bg-gray-50/50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600 mb-4"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 mb-4"></div>
         <p className="text-gray-500 font-medium">Menyinkronkan data produk...</p>
     </div>
   );
@@ -446,7 +447,7 @@ export default function ProductDetailPage() {
         <div className="text-7xl mb-6">🏜️</div>
         <h2 className="text-2xl font-black text-gray-900 mb-2">Produk Tidak Ditemukan</h2>
         <p className="text-gray-500 text-center max-w-sm mb-8">Maaf, produk yang Anda cari mungkin sudah tidak tersedia atau telah dihapus oleh admin.</p>
-        <Link to="/shop" className="bg-blue-600 text-white px-8 py-3 rounded-2xl font-bold shadow-lg shadow-blue-100 hover:bg-blue-700 transition-all">Kembali ke Toko</Link>
+        <Link to="/shop" className="bg-gray-900 text-white px-8 py-3 rounded-2xl font-bold shadow-lg shadow-gray-100 hover:bg-gray-700 transition-all">Kembali ke Toko</Link>
     </div>
   );
 
@@ -467,49 +468,89 @@ export default function ProductDetailPage() {
           
           {/* Visual Gallery Partition */}
           <div className="lg:col-span-6 xl:col-span-7 lg:sticky lg:top-28">
-            <div className="bg-gray-50/50 rounded-[2rem] sm:rounded-[3rem] overflow-hidden aspect-square sm:aspect-[4/5] lg:aspect-square group relative flex items-center justify-center border border-gray-100 shadow-sm">
-              <img 
-                src={formatImage(selectedImage || product.image)} 
-                alt={product.name} 
-                className="w-full h-full object-cover mix-blend-multiply group-hover:scale-[1.03] transition-transform duration-700 ease-out" 
-              />
-              <div className="absolute top-6 left-6">
-                <span className="backdrop-blur-md bg-white/80 text-gray-900 text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 rounded-full shadow-sm border border-white/50">Official Store</span>
-              </div>
-            </div>
-
-            {/* Gallery Thumbnails */}
             {(() => {
+                let allImages = [product.image];
                 try {
                    const gallery = JSON.parse(product.images || '[]');
-                   const all = [product.image, ...gallery].filter(x => x);
-                   if (all.length <= 1) return null;
-                   return (
+                   allImages = [product.image, ...gallery].filter(x => x);
+                } catch(e) {}
+                // Remove duplicates while preserving order
+                allImages = [...new Set(allImages)];
+
+                const currentImg = selectedImage || product.image;
+                const handleNextImage = () => {
+                  const currentIndex = allImages.indexOf(currentImg);
+                  const nextIndex = (currentIndex + 1) % allImages.length;
+                  setSelectedImage(allImages[nextIndex]);
+                };
+                const handlePrevImage = () => {
+                  const currentIndex = allImages.indexOf(currentImg);
+                  const prevIndex = (currentIndex - 1 + allImages.length) % allImages.length;
+                  setSelectedImage(allImages[prevIndex]);
+                };
+
+                return (
+                  <div className="product-gallery-container relative">
+                    <div className="bg-gray-50/50 rounded-[2rem] sm:rounded-[3rem] overflow-hidden aspect-square sm:aspect-[4/5] lg:aspect-square group relative flex items-center justify-center border border-gray-100 shadow-sm">
+                      <img 
+                        src={formatImage(currentImg)} 
+                        alt={product.name} 
+                        className="w-full h-full object-cover mix-blend-multiply group-hover:scale-[1.03] transition-transform duration-700 ease-out" 
+                      />
+                      
+                      {/* Left and Right Swipe/Navigation Buttons */}
+                      {allImages.length > 1 && (
+                        <>
+                          <button 
+                            onClick={handlePrevImage}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white text-gray-800 rounded-full w-12 h-12 flex items-center justify-center shadow-md hover:scale-105 transition-all z-10 border border-gray-100"
+                            aria-label="Previous image"
+                          >
+                            <ChevronLeft size={24} />
+                          </button>
+                          <button 
+                            onClick={handleNextImage}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white text-gray-800 rounded-full w-12 h-12 flex items-center justify-center shadow-md hover:scale-105 transition-all z-10 border border-gray-100"
+                            aria-label="Next image"
+                          >
+                            <ChevronRight size={24} />
+                          </button>
+                        </>
+                      )}
+
+                      <div className="absolute top-6 left-6">
+                        <span className="backdrop-blur-md bg-white/80 text-gray-900 text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 rounded-full shadow-sm border border-white/50">Official Store</span>
+                      </div>
+                    </div>
+
+                    {/* Gallery Thumbnails */}
+                    {allImages.length > 1 && (
                       <div className="flex gap-3 sm:gap-4 mt-6 sm:mt-8 overflow-x-auto pb-4 scrollbar-hide no-scrollbar">
-                         {all.map((img, idx) => (
+                         {allImages.map((img, idx) => (
                             <button 
                                key={idx} 
                                onClick={() => setSelectedImage(img)}
-                               className={`w-16 h-16 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl overflow-hidden border-2 sm:border-4 transition-all flex-shrink-0 ${ (selectedImage === img || (!selectedImage && idx === 0)) ? 'border-blue-600 scale-105 shadow-lg' : 'border-white hover:border-gray-200'}`}
+                               className={`w-16 h-16 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl overflow-hidden border-2 sm:border-4 transition-all flex-shrink-0 ${ (currentImg === img) ? 'border-gray-900 scale-105 shadow-lg' : 'border-white hover:border-gray-200'}`}
                             >
-                               <img src={formatImage(img)} className="w-full h-full object-cover" alt="" />
+                               <img src={formatImage(img)} className="w-full h-full object-cover mix-blend-multiply" alt="" />
                             </button>
                          ))}
                       </div>
-                   );
-                } catch(e) { return null; }
+                    )}
+                  </div>
+                );
             })()}
           </div>
 
           {/* Configuration & Detail Partition */}
           <div className="lg:col-span-6 xl:col-span-5 flex flex-col pt-4 sm:pt-0">
             <nav className="flex items-center gap-2 sm:gap-3 text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4 sm:mb-6">
-              <Link to="/" className="hover:text-blue-600 transition-colors">Marketplace</Link> 
+              <Link to="/" className="hover:text-gray-900 transition-colors">Marketplace</Link> 
               <span className="text-gray-300">/</span> 
-              <Link to="/shop" className="hover:text-blue-600 transition-colors">{product.category}</Link>
+              <Link to="/shop" className="hover:text-gray-900 transition-colors">{product.category}</Link>
             </nav>
             
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tight leading-[1.1] mb-5">{product.name}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 leading-snug mb-3">{product.name}</h1>
             
             <div className="flex items-center gap-4 mb-6 sm:mb-8 text-sm">
               {product.enable_reviews !== false && (
@@ -542,7 +583,7 @@ export default function ProductDetailPage() {
 
             {/* Selected Variant Description */}
             {selectedVariant && selectedVariant.description && (
-              <div className="mb-5 p-4 rounded-2xl bg-blue-50/40 border border-blue-100/50 text-xs text-blue-800 italic leading-relaxed">
+              <div className="mb-5 p-4 rounded-2xl bg-gray-50/40 border border-gray-100/50 text-xs text-gray-800 italic leading-relaxed">
                  {selectedVariant.description}
               </div>
             )}
@@ -675,12 +716,12 @@ export default function ProductDetailPage() {
 
             {/* [Linkswear] Sumber Pengiriman — Pusat selalu ada, distributor hanya jika restock */}
             {isDigital ? (
-              <div className="mb-10 p-5 rounded-3xl bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-2xl shadow-lg flex-shrink-0">💾</div>
+              <div className="mb-10 p-5 rounded-3xl bg-gradient-to-r from-gray-50 to-purple-50 border border-gray-100 flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-gray-500 to-purple-600 flex items-center justify-center text-white text-2xl shadow-lg flex-shrink-0">💾</div>
                 <div>
-                  <div className="text-xs font-black text-indigo-400 uppercase tracking-widest mb-1">Produk Digital</div>
-                  <h4 className="font-black text-indigo-900 text-sm">Akses Langsung Setelah Pembayaran</h4>
-                  <p className="text-xs text-indigo-500 mt-0.5">Tidak ada pengiriman fisik — Anda akan mendapatkan link akses/unduhan segera setelah transaksi berhasil.</p>
+                  <div className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Produk Digital</div>
+                  <h4 className="font-black text-gray-900 text-sm">Akses Langsung Setelah Pembayaran</h4>
+                  <p className="text-xs text-gray-500 mt-0.5">Tidak ada pengiriman fisik — Anda akan mendapatkan link akses/unduhan segera setelah transaksi berhasil.</p>
                 </div>
               </div>
             ) : (
@@ -697,29 +738,29 @@ export default function ProductDetailPage() {
                       onClick={() => setSelectedMerchant(pusat)}
                       className={`w-full text-left relative overflow-hidden rounded-[2rem] border-2 transition-all p-5 mb-4 shadow-lg ${
                         isSelected 
-                          ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50 shadow-blue-200/50' 
-                          : 'border-blue-100 bg-white hover:border-blue-300 shadow-blue-100/30'
+                          ? 'border-gray-500 bg-gradient-to-br from-gray-50 to-gray-50 shadow-gray-200/50' 
+                          : 'border-gray-100 bg-white hover:border-gray-300 shadow-gray-100/30'
                       }`}
                     >
                       {/* Badge Official HQ */}
                       <div className="absolute top-0 right-0">
-                        <div className="bg-gradient-to-l from-blue-600 to-blue-400 text-white text-[8px] font-black px-4 py-1.5 rounded-bl-2xl shadow-sm uppercase tracking-[0.1em]">Official HQ</div>
+                        <div className="bg-gradient-to-l from-gray-600 to-gray-400 text-white text-[8px] font-black px-4 py-1.5 rounded-bl-2xl shadow-sm uppercase tracking-[0.1em]">Official HQ</div>
                       </div>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg flex-shrink-0 transition-colors ${
-                            isSelected ? 'bg-gradient-to-br from-blue-600 to-indigo-700' : 'bg-gray-400'
+                            isSelected ? 'bg-gradient-to-br from-gray-600 to-gray-700' : 'bg-gray-400'
                           }`}>
                             <span className="material-symbols-outlined text-xl">verified_user</span>
                           </div>
                           <div>
-                            <p className={`font-black text-sm tracking-tight ${isSelected ? 'text-blue-900' : 'text-gray-700'}`}>{pusat.store_name}</p>
-                            <p className={`text-[9px] uppercase tracking-widest font-black ${isSelected ? 'text-blue-500' : 'text-gray-400'}`}>Pengiriman Langsung Dari Pusat</p>
+                            <p className={`font-black text-sm tracking-tight ${isSelected ? 'text-gray-900' : 'text-gray-700'}`}>{pusat.store_name}</p>
+                            <p className={`text-[9px] uppercase tracking-widest font-black ${isSelected ? 'text-gray-500' : 'text-gray-400'}`}>Pengiriman Langsung Dari Pusat</p>
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className={`text-[9px] font-black uppercase tracking-widest mb-0.5 ${isSelected ? 'text-blue-400' : 'text-gray-400'}`}>Stok Tersedia</p>
-                          <p className={`font-black text-sm ${isSelected ? 'text-blue-700' : 'text-gray-600'}`}>{pusat.stock.toLocaleString('id-ID')} Unit</p>
+                          <p className={`text-[9px] font-black uppercase tracking-widest mb-0.5 ${isSelected ? 'text-gray-400' : 'text-gray-400'}`}>Stok Tersedia</p>
+                          <p className={`font-black text-sm ${isSelected ? 'text-gray-700' : 'text-gray-600'}`}>{pusat.stock.toLocaleString('id-ID')} Unit</p>
                         </div>
                       </div>
                     </button>
@@ -736,7 +777,7 @@ export default function ProductDetailPage() {
                       <div className="flex items-center justify-between mb-3">
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">— Distributor Terdekat —</p>
                         {user?.profile?.city && (
-                          <div className="flex items-center gap-1 bg-blue-100 text-blue-600 px-2 py-1 rounded-lg">
+                          <div className="flex items-center gap-1 bg-gray-100 text-gray-900 px-2 py-1 rounded-lg">
                             <span className="material-symbols-outlined text-[12px]">location_on</span>
                             <span className="text-[10px] font-black uppercase">{user.profile.city}</span>
                           </div>
@@ -751,7 +792,7 @@ export default function ProductDetailPage() {
                               onClick={() => setSelectedMerchant(s)}
                               className={`p-4 rounded-2xl border-2 transition-all flex items-center justify-between group relative overflow-hidden ${
                                 selectedMerchant?.merchant_id === s.merchant_id
-                                  ? 'border-indigo-600 bg-indigo-50 text-indigo-600 shadow-md'
+                                  ? 'border-gray-600 bg-gray-50 text-gray-600 shadow-md'
                                   : 'border-gray-100 bg-white text-gray-500 hover:border-gray-200'
                               }`}
                             >
@@ -761,7 +802,7 @@ export default function ProductDetailPage() {
                                 </div>
                               )}
                               <div className="flex items-center gap-3">
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-white transition-colors ${selectedMerchant?.merchant_id === s.merchant_id ? 'bg-indigo-600' : 'bg-gray-300'}`}>
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-white transition-colors ${selectedMerchant?.merchant_id === s.merchant_id ? 'bg-gray-600' : 'bg-gray-300'}`}>
                                   {s.store_name.charAt(0)}
                                 </div>
                                 <div className="text-left">
@@ -787,7 +828,7 @@ export default function ProductDetailPage() {
                           <button
                             onClick={() => setMerchantPage(prev => Math.max(prev - 1, 1))}
                             disabled={merchantPage === 1}
-                            className="text-xs font-bold text-gray-400 hover:text-blue-600 disabled:opacity-50 disabled:hover:text-gray-400 flex items-center gap-1 px-2 py-1"
+                            className="text-xs font-bold text-gray-400 hover:text-gray-900 disabled:opacity-50 disabled:hover:text-gray-400 flex items-center gap-1 px-2 py-1"
                           >
                             <i className="bx bx-chevron-left text-lg"></i> Prev
                           </button>
@@ -797,7 +838,7 @@ export default function ProductDetailPage() {
                           <button
                             onClick={() => setMerchantPage(prev => Math.min(prev + 1, Math.ceil(distributors.length / 3)))}
                             disabled={merchantPage === Math.ceil(distributors.length / 3)}
-                            className="text-xs font-bold text-gray-400 hover:text-blue-600 disabled:opacity-50 disabled:hover:text-gray-400 flex items-center gap-1 px-2 py-1"
+                            className="text-xs font-bold text-gray-400 hover:text-gray-900 disabled:opacity-50 disabled:hover:text-gray-400 flex items-center gap-1 px-2 py-1"
                           >
                             Next <i className="bx bx-chevron-right text-lg"></i>
                           </button>
@@ -813,9 +854,9 @@ export default function ProductDetailPage() {
 
             {selectedMerchant && (
                 <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-xl shadow-gray-200/20 mb-10 overflow-hidden relative group">
-                    <div className="absolute -right-4 -top-4 w-24 h-24 bg-blue-50 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div className="absolute -right-4 -top-4 w-24 h-24 bg-gray-50 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white font-black text-2xl shadow-lg">
+                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-gray-600 to-gray-700 flex items-center justify-center text-white font-black text-2xl shadow-lg">
                             {selectedMerchant.store_name.charAt(0)}
                         </div>
                         <div className="flex-1">
@@ -835,7 +876,7 @@ export default function ProductDetailPage() {
                   href={product.product_url || '#'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 h-14 sm:h-16 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black px-6 sm:px-10 rounded-[1.25rem] shadow-2xl shadow-blue-200/50 transition-all flex items-center justify-center gap-3 active:scale-95 text-center"
+                  className="flex-1 h-14 sm:h-16 bg-gradient-to-r from-gray-600 to-gray-600 hover:from-gray-700 hover:to-gray-700 text-white font-black px-6 sm:px-10 rounded-[1.25rem] shadow-2xl shadow-gray-200/50 transition-all flex items-center justify-center gap-3 active:scale-95 text-center"
                 >
                   <i className="bx bx-link-external text-xl" />
                   <span className="text-sm sm:text-base uppercase tracking-widest">{product.button_text || 'Beli Sekarang'}</span>
@@ -888,12 +929,12 @@ export default function ProductDetailPage() {
 
             {/* Affiliate Share Section - Premium Magic UI */}
             {isAffiliateMode && refCode && (
-              <div className="mt-8 p-6 rounded-[2rem] bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 relative overflow-hidden group">
+              <div className="mt-8 p-6 rounded-[2rem] bg-gradient-to-br from-gray-50 to-gray-50 border border-gray-100 relative overflow-hidden group">
                 <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/50 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
                 <div className="relative">
                   <div className="flex items-center gap-2 mb-3">
-                    <span className="flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse"></span>
-                    <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest">Affiliate Partner Program</span>
+                    <span className="flex h-2 w-2 rounded-full bg-gray-500 animate-pulse"></span>
+                    <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">Affiliate Partner Program</span>
                   </div>
                   <h4 className="font-black text-gray-900 mb-1">Dapatkan Komisi dari Produk Ini!</h4>
                   <p className="text-xs text-slate-500 mb-4 leading-relaxed">Bagikan link khusus Anda dan dapatkan komisi hingga {(product.commission_rate * 100) || 5}% untuk setiap pembelian.</p>
@@ -906,7 +947,7 @@ export default function ProductDetailPage() {
                         setCopying(true);
                         setTimeout(() => setCopying(false), 2000);
                       }}
-                      className="flex-1 bg-white border border-indigo-200 text-indigo-600 font-black text-xs py-3 px-4 rounded-xl shadow-sm hover:shadow-md hover:bg-indigo-600 hover:text-white transition-all flex items-center justify-center gap-2"
+                      className="flex-1 bg-white border border-gray-200 text-gray-600 font-black text-xs py-3 px-4 rounded-xl shadow-sm hover:shadow-md hover:bg-gray-600 hover:text-white transition-all flex items-center justify-center gap-2"
                     >
                       {copying ? (
                         <><i className="bx bx-check text-lg" /> Berhasil Disalin!</>
@@ -928,10 +969,10 @@ export default function ProductDetailPage() {
                <button 
                 key={t} 
                 onClick={() => setActiveTab(t)} 
-                className={`pb-4 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${activeTab === t ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                className={`pb-4 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${activeTab === t ? 'text-gray-900' : 'text-gray-400 hover:text-gray-600'}`}
                >
                  {t}
-                 {activeTab === t && <div className="absolute bottom-0 left-0 right-0 h-1 bg-blue-600 rounded-full" />}
+                 {activeTab === t && <div className="absolute bottom-0 left-0 right-0 h-1 bg-gray-900 rounded-full" />}
                </button>
              ))}
            </div>

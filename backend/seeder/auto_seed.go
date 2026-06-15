@@ -90,10 +90,10 @@ func AutoSeedCriticalData(db *gorm.DB) {
 	// SeedLinkswearProducts(db)
 
 	// [Blog Posts] Auto-seed news
-	// seedBlogs(db)
+	SeedBlogs(db)
 
 	// [Home Banners] Auto-seed slider
-	// seedBanners(db)
+	seedBanners(db)
 
 	// [Merchants] Auto-seed at least 1 merchant for testing
 	// SeedMerchants(db)

@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ADMIN_API_BASE, fetchJson, deleteJson, postJson, putJson, formatImage } from '../../lib/api';
-
 export default function AdminReviews() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const [meta, setMeta] = useState({ total_pages: 1, total: 0 });
+  const [meta, setMeta] = useState({
+    total_pages: 1,
+    total: 0
+  });
   const limit = 20;
-
   const [showModal, setShowModal] = useState(false);
   const [editReview, setEditReview] = useState(null);
   const [productSearch, setProductSearch] = useState('');
@@ -18,20 +19,20 @@ export default function AdminReviews() {
   const [buyerName, setBuyerName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const searchTimer = useRef(null);
-
   const isEditing = editReview !== null;
-
   useEffect(() => {
     fetchReviews();
   }, [page]);
-
   const fetchReviews = async () => {
     try {
       setLoading(true);
       const res = await fetchJson(`${ADMIN_API_BASE}/reviews?page=${page}&limit=${limit}`);
       if (res && Array.isArray(res.data)) {
         setReviews(res.data);
-        setMeta({ total_pages: res.total_pages || 1, total: res.total || 0 });
+        setMeta({
+          total_pages: res.total_pages || 1,
+          total: res.total || 0
+        });
       } else if (Array.isArray(res)) {
         setReviews(res);
       } else {
@@ -44,9 +45,8 @@ export default function AdminReviews() {
       setLoading(false);
     }
   };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Yakin ingin menghapus ulasan ini? Rating produk akan dikalkulasi ulang.")) return;
+  const handleDelete = async id => {
+    if (!(await window.appConfirm("Yakin ingin menghapus ulasan ini? Rating produk akan dikalkulasi ulang."))) return;
     try {
       await deleteJson(`${ADMIN_API_BASE}/reviews/delete?id=${id}`);
       fetchReviews();
@@ -54,21 +54,28 @@ export default function AdminReviews() {
       alert("Gagal menghapus ulasan");
     }
   };
-
-  const searchProducts = useCallback((q) => {
+  const searchProducts = useCallback(q => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
-    if (!q || q.length < 2) { setProductResults([]); return; }
+    if (!q || q.length < 2) {
+      setProductResults([]);
+      return;
+    }
     searchTimer.current = setTimeout(async () => {
       try {
         const res = await fetchJson(`${ADMIN_API_BASE}/products?search=${encodeURIComponent(q)}&limit=10`);
         if (res && Array.isArray(res.data)) setProductResults(res.data);
-      } catch (_err) { /* silent */ }
+      } catch (_err) {/* silent */}
     }, 300);
   }, []);
-
   const handleSubmit = async () => {
-    if (!isEditing && !selectedProduct) { alert("Pilih produk terlebih dahulu"); return; }
-    if (!comment.trim()) { alert("Komentar wajib diisi"); return; }
+    if (!isEditing && !selectedProduct) {
+      alert("Pilih produk terlebih dahulu");
+      return;
+    }
+    if (!comment.trim()) {
+      alert("Komentar wajib diisi");
+      return;
+    }
     setSubmitting(true);
     try {
       if (isEditing) {
@@ -76,14 +83,14 @@ export default function AdminReviews() {
           id: editReview.id,
           rating,
           comment: comment.trim(),
-          buyer_name: buyerName.trim() || undefined,
+          buyer_name: buyerName.trim() || undefined
         });
       } else {
         await postJson(`${ADMIN_API_BASE}/reviews/fake`, {
           product_id: selectedProduct.id,
           rating,
           comment: comment.trim(),
-          buyer_name: buyerName.trim() || undefined,
+          buyer_name: buyerName.trim() || undefined
         });
       }
       setShowModal(false);
@@ -101,7 +108,6 @@ export default function AdminReviews() {
       setSubmitting(false);
     }
   };
-
   const openCreateModal = () => {
     setEditReview(null);
     setSelectedProduct(null);
@@ -112,10 +118,12 @@ export default function AdminReviews() {
     setRating(5);
     setShowModal(true);
   };
-
-  const openEditModal = (review) => {
+  const openEditModal = review => {
     setEditReview(review);
-    setSelectedProduct({ id: review.product_id, name: review.product_name });
+    setSelectedProduct({
+      id: review.product_id,
+      name: review.product_name
+    });
     setProductSearch(review.product_name);
     setProductResults([]);
     setBuyerName(review.buyer?.profile?.full_name || '');
@@ -123,9 +131,7 @@ export default function AdminReviews() {
     setRating(review.rating);
     setShowModal(true);
   };
-
-  return (
-    <div className="space-y-6">
+  return <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-black text-gray-900">Ulasan Produk</h1>
@@ -138,15 +144,10 @@ export default function AdminReviews() {
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center text-gray-500">Memuat data...</div>
-        ) : reviews.length === 0 ? (
-          <div className="p-12 text-center text-gray-500 flex flex-col items-center">
+        {loading ? <div className="p-8 text-center text-gray-500">Memuat data...</div> : reviews.length === 0 ? <div className="p-12 text-center text-gray-500 flex flex-col items-center">
             <span className="material-symbols-outlined text-5xl mb-3 opacity-30">reviews</span>
             <p className="font-bold">Belum ada ulasan</p>
-          </div>
-        ) : (
-          <>
+          </div> : <>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -158,8 +159,7 @@ export default function AdminReviews() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {reviews.map(review => (
-                    <tr key={review.id} className="hover:bg-gray-50/50 transition-colors">
+                  {reviews.map(review => <tr key={review.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="p-4 align-top">
                         <p className="font-bold text-gray-900 text-sm">{review.buyer?.profile?.full_name || 'User'}</p>
                         <p className="text-xs text-gray-400 mt-1">{new Date(review.created_at).toLocaleDateString('id-ID')}</p>
@@ -169,20 +169,18 @@ export default function AdminReviews() {
                       </td>
                       <td className="p-4 align-top">
                         <div className="flex text-amber-400 mb-2">
-                          {[...Array(5)].map((_, i) => (
-                            <span key={i} className="material-symbols-outlined text-sm" style={{ fontVariationSettings: i < review.rating ? "'FILL' 1" : "'FILL' 0" }}>
+                          {[...Array(5)].map((_, i) => <span key={i} className="material-symbols-outlined text-sm" style={{
+                      fontVariationSettings: i < review.rating ? "'FILL' 1" : "'FILL' 0"
+                    }}>
                               star
-                            </span>
-                          ))}
+                            </span>)}
                         </div>
                         <p className="text-sm text-gray-600 line-clamp-3">{review.comment}</p>
-                        {review.image_url && (
-                          <div className="mt-3">
+                        {review.image_url && <div className="mt-3">
                             <a href={formatImage(review.image_url)} target="_blank" rel="noreferrer">
                               <img src={formatImage(review.image_url)} alt="Review" className="w-20 h-20 object-cover rounded-xl border border-gray-200" />
                             </a>
-                          </div>
-                        )}
+                          </div>}
                       </td>
                       <td className="p-4 align-top text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -194,8 +192,7 @@ export default function AdminReviews() {
                           </button>
                         </div>
                       </td>
-                    </tr>
-                  ))}
+                    </tr>)}
                 </tbody>
               </table>
             </div>
@@ -211,12 +208,10 @@ export default function AdminReviews() {
                 </button>
               </div>
             </div>
-          </>
-        )}
+          </>}
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowModal(false)}>
+      {showModal && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowModal(false)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4">
               <div className="flex items-center justify-between">
@@ -236,77 +231,52 @@ export default function AdminReviews() {
             <div className="p-6 space-y-5">
               <div className="relative">
                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">{isEditing ? 'Nama Pembeli' : 'Nama Pembeli (opsional — admin akan jadi reviewer jika dikosongkan)'}</label>
-                <input
-                  type="text"
-                  placeholder="Ketik nama pembeli..."
-                  value={buyerName}
-                  onChange={e => setBuyerName(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-                />
+                <input type="text" placeholder="Ketik nama pembeli..." value={buyerName} onChange={e => setBuyerName(e.target.value)} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
               </div>
 
               <div className="relative">
                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Produk</label>
-                {isEditing ? (
-                  <div className="flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-2.5 rounded-xl text-sm font-medium">
+                {isEditing ? <div className="flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-2.5 rounded-xl text-sm font-medium">
                     <span className="material-symbols-outlined text-sm">check_circle</span>
                     {selectedProduct?.name}
-                  </div>
-                ) : (
-                  <>
-                    <input
-                      type="text"
-                      placeholder="Ketik minimal 2 huruf..."
-                      value={productSearch}
-                      onChange={e => { setProductSearch(e.target.value); searchProducts(e.target.value); }}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-                    />
-                    {productResults.length > 0 && (
-                      <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
-                        {productResults.map(p => (
-                          <button
-                            key={p.id}
-                            onClick={() => { setSelectedProduct(p); setProductSearch(p.name); setProductResults([]); }}
-                            className="w-full text-left px-3 py-2.5 text-sm hover:bg-indigo-50 transition-colors border-b border-gray-50 last:border-0"
-                          >
+                  </div> : <>
+                    <input type="text" placeholder="Ketik minimal 2 huruf..." value={productSearch} onChange={e => {
+                setProductSearch(e.target.value);
+                searchProducts(e.target.value);
+              }} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                    {productResults.length > 0 && <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                        {productResults.map(p => <button key={p.id} onClick={() => {
+                  setSelectedProduct(p);
+                  setProductSearch(p.name);
+                  setProductResults([]);
+                }} className="w-full text-left px-3 py-2.5 text-sm hover:bg-indigo-50 transition-colors border-b border-gray-50 last:border-0">
                             <span className="font-medium">{p.name}</span>
                             <span className="text-gray-400 ml-2 text-xs">{p.sku || ''}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {selectedProduct && !productResults.length && (
-                      <div className="mt-2 flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg text-sm">
+                          </button>)}
+                      </div>}
+                    {selectedProduct && !productResults.length && <div className="mt-2 flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg text-sm">
                         <span className="material-symbols-outlined text-sm">check_circle</span>
                         {selectedProduct.name}
-                      </div>
-                    )}
-                  </>
-                )}
+                      </div>}
+                  </>}
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Rating</label>
                 <div className="flex gap-1">
-                  {[1, 2, 3, 4, 5].map(n => (
-                    <button key={n} onClick={() => setRating(n)} className="p-1 transition-all hover:scale-110">
-                      <span className={`material-symbols-outlined text-3xl ${n <= rating ? 'text-amber-400' : 'text-gray-300'}`} style={{ fontVariationSettings: n <= rating ? "'FILL' 1" : "'FILL' 0" }}>
+                  {[1, 2, 3, 4, 5].map(n => <button key={n} onClick={() => setRating(n)} className="p-1 transition-all hover:scale-110">
+                      <span className={`material-symbols-outlined text-3xl ${n <= rating ? 'text-amber-400' : 'text-gray-300'}`} style={{
+                  fontVariationSettings: n <= rating ? "'FILL' 1" : "'FILL' 0"
+                }}>
                         star
                       </span>
-                    </button>
-                  ))}
+                    </button>)}
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Komentar</label>
-                <textarea
-                  value={comment}
-                  onChange={e => setComment(e.target.value)}
-                  rows={4}
-                  placeholder="Tulis ulasan di sini..."
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none"
-                />
+                <textarea value={comment} onChange={e => setComment(e.target.value)} rows={4} placeholder="Tulis ulasan di sini..." className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none" />
               </div>
             </div>
 
@@ -314,22 +284,14 @@ export default function AdminReviews() {
               <button onClick={() => setShowModal(false)} className="px-4 py-2.5 text-sm font-bold text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-100 transition-all">
                 Batal
               </button>
-              <button
-                onClick={handleSubmit}
-                disabled={submitting || (!isEditing && !selectedProduct) || !comment.trim()}
-                className="px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submitting ? (
-                  <span className="flex items-center gap-2">
+              <button onClick={handleSubmit} disabled={submitting || !isEditing && !selectedProduct || !comment.trim()} className="px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                {submitting ? <span className="flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     Menyimpan...
-                  </span>
-                ) : isEditing ? 'Simpan Perubahan' : 'Buat Review'}
+                  </span> : isEditing ? 'Simpan Perubahan' : 'Buat Review'}
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
+        </div>}
+    </div>;
 }

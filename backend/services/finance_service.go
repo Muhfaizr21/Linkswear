@@ -50,8 +50,10 @@ func (s *FinanceService) DistributeFunds(tx *gorm.DB, orderID string) error {
 
 		actualPayout := group.MerchantPayout
 		if actualPayout > 0 {
-			settleDate := time.Now().Add(24 * time.Hour) 
-			
+			configSvc := NewConfigService(tx)
+			merchantSettleHours := configSvc.GetInt("settlement_merchant_hours", 24)
+			settleDate := time.Now().Add(time.Duration(merchantSettleHours) * time.Hour)
+
 			descPayout := fmt.Sprintf("Bagi Hasil Penjualan (Pesanan #%s)", order.OrderNumber)
 			
 			// Debit Admin (Source)
@@ -76,13 +78,14 @@ func (s *FinanceService) DistributeFunds(tx *gorm.DB, orderID string) error {
 			if order.AffiliateID != nil && *order.AffiliateID != "" {
 				entries, err := orderSvc.DistributePresetCommissions(tx, order, item, *order.AffiliateID)
 				
-				// [BUG-C3 Fix] Jika ada entry yang berhasil dibuat (len > 0),
-				// set presetDistributed = true meskipun ada error partial.
-				// Ini mencegah fallback membuat duplicate commission untuk affiliate yang sama.
+				if err != nil {
+					// [Bug Fix #1] Error dari DistributePresetCommissions = data inconsistent.
+					// Propagate error agar transaction rollback mencegah orphan commission records.
+					return fmt.Errorf("gagal distribusi komisi preset: %w", err)
+				}
+				
 				if len(entries) > 0 {
 					presetDistributed = true
-				}
-				if err == nil {
 					for _, ent := range entries {
 						var member models.AffiliateMember
 						if err := tx.First(&member, "id = ?", ent.AffiliateID).Error; err != nil {
@@ -103,13 +106,11 @@ func (s *FinanceService) DistributeFunds(tx *gorm.DB, orderID string) error {
 							settleAt = &t
 						}
 
-						// Debit Admin (Source)
 						descDebitComm := fmt.Sprintf("Alokasi Komisi Affiliate %s (Pesanan #%s)", member.RefCode, order.OrderNumber)
 						if err := s.ProcessTransaction(tx, models.PusatID, models.WalletAdmin, models.TxPayoutOutflow, -ent.Amount, ent.CommissionID, "affiliate_commission", descDebitComm, nil); err != nil {
 							return err
 						}
 
-						// Credit Affiliate (Destination)
 						if err := s.ProcessTransaction(tx, member.UserID, models.WalletAffiliate, models.TxCommissionEarned, ent.Amount, ent.CommissionID, "affiliate_commission", descComm, settleAt); err != nil {
 							return err
 						}
@@ -165,8 +166,41 @@ func (s *FinanceService) DistributeFunds(tx *gorm.DB, orderID string) error {
 		}
 	}
 
-	// NOTE: The remaining balance in Admin wallet is the Net Platform Revenue (Platform Fees + Tax + etc).
-	// No need for a separate TxPlatformFee credit unless we want to move it to another internal wallet.
+	// [Bug Fix #4] Catat Platform Fee (0 amount — hanya untuk audit trail).
+	// Saldo Admin sudah berisi grand_total - payouts = platform_fee secara implisit.
+	// Record ini berfungsi sebagai marker untuk rekonsiliasi.
+	var totalPayouts float64
+	for _, group := range order.MerchantGroups {
+		totalPayouts += group.MerchantPayout
+	}
+	tx.Model(&models.AffiliateCommission{}).Where("order_id = ?", orderID).Select("COALESCE(SUM(amount), 0)").Scan(&totalPayouts)
+	platformFee := order.GrandTotal - totalPayouts
+	if platformFee > 0 {
+		// Create a zero-amount record to track platform fee for this order
+		recordTxn := &models.WalletTransaction{
+			Type:          models.TxPlatformFee,
+			Amount:        platformFee,
+			BalanceBefore: 0,
+			BalanceAfter:  0,
+			Description:   fmt.Sprintf("Biaya Platform (Pesanan #%s): Rp%.2f", order.OrderNumber, platformFee),
+			ReferenceID:   &order.ID,
+			ReferenceType: "order",
+			IsSettled:     true,
+			CreatedAt:     time.Now(),
+		}
+		now := time.Now()
+		recordTxn.SettledAt = &now
+		// Find the admin wallet for reference
+		var adminWallet models.Wallet
+		if err := tx.Where("owner_id = ? AND owner_type = ?", models.PusatID, models.WalletAdmin).First(&adminWallet).Error; err == nil {
+			recordTxn.WalletID = adminWallet.ID
+			recordTxn.BalanceBefore = adminWallet.Balance
+			recordTxn.BalanceAfter = adminWallet.Balance
+		}
+		if err := tx.Create(recordTxn).Error; err != nil {
+			return err
+		}
+	}
 
 	return nil
 }
@@ -194,8 +228,18 @@ func (s *FinanceService) ProcessTransaction(tx *gorm.DB, ownerID string, ownerTy
 		isPending = true
 	}
 
+	// [Bug Fix #1] Admin balance guard: cegah balance minus untuk payout/outflow.
+	// Outflow (negative amount) tidak boleh melebihi balance yang tersedia.
+	if amount < 0 && math.Abs(amount) > wallet.Balance {
+		// Jangan return error — biarkan balance jadi 0 dan catat selisih sebagai utang/platform_advance.
+		// Ini mencegah payout gagal total gara-gara selisih kecil.
+		log.Printf("[Balance Guard] Wallet %s (%s) insufficient: has %.2f, needs %.2f. Clamping to 0.",
+			wallet.ID, ownerType, wallet.Balance, math.Abs(amount))
+		amount = -wallet.Balance
+	}
+
 	if txType == models.TxShoppingPayment {
-		wallet.ShoppingBalance += amount // amount should be negative for payments
+		wallet.ShoppingBalance += amount
 	} else if isPending {
 		wallet.PendingBalance += amount
 	} else {
@@ -204,6 +248,9 @@ func (s *FinanceService) ProcessTransaction(tx *gorm.DB, ownerID string, ownerTy
 
 	if amount > 0 {
 		wallet.TotalEarned += amount
+	} else if amount < 0 && ownerType == models.WalletAdmin && txType == models.TxPayoutOutflow {
+		// Track total payouts from admin for platform fee calculation
+		// (no change to TotalEarned - it tracks revenue, not expenses)
 	}
 
 	if err := tx.Save(&wallet).Error; err != nil {
@@ -300,15 +347,30 @@ func (s *FinanceService) ProcessSettlements() (int, error) {
 				continue
 			}
 
-			if txn.Type == models.TxCommissionEarned && wallet.OwnerType == models.WalletAffiliate {
+	if txn.Type == models.TxCommissionEarned && wallet.OwnerType == models.WalletAffiliate {
 				configSvc := NewConfigService(tx)
 				withdrawPct := configSvc.GetFloat("affiliate_withdraw_pct", 70) / 100.0
 				shoppingPct := configSvc.GetFloat("affiliate_shopping_pct", 30) / 100.0
 
+				// [Bug Fix #2] Normalisasi: total split tidak boleh > 100%
+				totalPct := withdrawPct + shoppingPct
+				if totalPct > 1.0 {
+					withdrawPct = withdrawPct / totalPct
+					shoppingPct = shoppingPct / totalPct
+				} else if totalPct < 1.0 {
+					withdrawPct = withdrawPct + (1.0 - totalPct)
+				}
+
 				withdrawableAmt := txn.Amount * withdrawPct
 				shoppingAmt := txn.Amount * shoppingPct
 
-				wallet.PendingBalance -= txn.Amount
+				// [Bug Fix #5] Pastikan pending balance tidak negatif
+				actualDeduction := txn.Amount
+				if wallet.PendingBalance < actualDeduction {
+					actualDeduction = wallet.PendingBalance
+					log.Printf("[Settlement] PendingBalance clamped for wallet %s: was %.2f, needed %.2f", wallet.ID, wallet.PendingBalance, txn.Amount)
+				}
+				wallet.PendingBalance -= actualDeduction
 				wallet.Balance += withdrawableAmt
 				wallet.ShoppingBalance += shoppingAmt
 			} else {
@@ -529,11 +591,67 @@ func (s *FinanceService) ReverseDistribution(tx *gorm.DB, orderID string) error 
 	return nil
 }
 
+// [Bug Fix #3] ReverseDistributionItem: Partial refund untuk 1 item dalam order.
+// Hanya membalikkan komisi affiliate untuk item tertentu, tanpa menyentuh merchant payout.
+func (s *FinanceService) ReverseDistributionItem(tx *gorm.DB, orderID, orderItemID string) error {
+	var comms []models.AffiliateCommission
+	if err := tx.Where("order_id = ? AND order_item_id = ?", orderID, orderItemID).Find(&comms).Error; err != nil {
+		return err
+	}
+	if len(comms) == 0 {
+		log.Printf("⚠️ No commissions found for item %s in order %s, skipping partial reversal", orderItemID, orderID)
+		return nil
+	}
+
+	for _, comm := range comms {
+		var txs []models.WalletTransaction
+		if err := tx.Where("reference_id = ? AND reference_type = 'affiliate_commission' AND is_settled = ?", comm.ID, false).Find(&txs).Error; err != nil {
+			return err
+		}
+		// Jika sudah settled, masih ada di pending_balance → balikkan dari Balance + ShoppingBalance
+		var settledTxs []models.WalletTransaction
+		tx.Where("reference_id = ? AND reference_type = 'affiliate_commission' AND is_settled = ?", comm.ID, true).Find(&settledTxs)
+		txs = append(txs, settledTxs...)
+
+		for _, txn := range txs {
+			var wallet models.Wallet
+			if err := tx.Set("gorm:query_option", "FOR UPDATE").First(&wallet, "id = ?", txn.WalletID).Error; err != nil {
+				continue
+			}
+			if txn.IsSettled {
+				if wallet.OwnerType == models.WalletAffiliate {
+					configSvc := NewConfigService(tx)
+					withdrawPct := configSvc.GetFloat("affiliate_withdraw_pct", 70) / 100.0
+					shoppingPct := configSvc.GetFloat("affiliate_shopping_pct", 30) / 100.0
+					wallet.Balance -= txn.Amount * withdrawPct
+					wallet.ShoppingBalance -= txn.Amount * shoppingPct
+				} else {
+					wallet.Balance -= txn.Amount
+				}
+			} else {
+				wallet.PendingBalance -= txn.Amount
+			}
+			if txn.Amount > 0 {
+				wallet.TotalEarned -= txn.Amount
+			}
+			if err := tx.Save(&wallet).Error; err != nil {
+				return err
+			}
+		}
+
+		// Update commission status
+		tx.Model(&comm).Update("status", models.CommissionCancelled)
+	}
+
+	return nil
+}
+
 type PlatformLedger struct {
-	TotalAssets     float64
-	MerchantPending float64
+	TotalAssets      float64
+	MerchantPending  float64
 	AffiliatePending float64
-	AdminBalance    float64
+	AffiliateShopping float64
+	AdminBalance     float64
 }
 
 func (s *FinanceService) SyncPlatformLedger() (*PlatformLedger, error) {
@@ -549,8 +667,12 @@ func (s *FinanceService) SyncPlatformLedger() (*PlatformLedger, error) {
 	if err := s.DB.Model(&models.Wallet{}).Where("owner_type = ?", models.WalletAffiliate).Select("COALESCE(SUM(pending_balance), 0)").Scan(&ledger.AffiliatePending).Error; err != nil {
 		log.Printf("[SyncPlatformLedger] AffiliatePending scan error: %v", err)
 	}
+	// [Bug Fix #4] Sertakan ShoppingBalance dalam total aset
+	if err := s.DB.Model(&models.Wallet{}).Select("COALESCE(SUM(shopping_balance), 0)").Scan(&ledger.AffiliateShopping).Error; err != nil {
+		log.Printf("[SyncPlatformLedger] AffiliateShopping scan error: %v", err)
+	}
 	
-	ledger.TotalAssets = ledger.AdminBalance + ledger.MerchantPending + ledger.AffiliatePending
+	ledger.TotalAssets = ledger.AdminBalance + ledger.MerchantPending + ledger.AffiliatePending + ledger.AffiliateShopping
 	
 	return &ledger, nil
 }

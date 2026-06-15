@@ -2,9 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ADMIN_API_BASE, fetchJson, formatImage } from '../../lib/api';
 import { A, PageHeader, TablePanel, FieldLabel } from '../../lib/adminStyles.jsx';
 import toast from 'react-hot-toast';
-
 const API = ADMIN_API_BASE;
-
 export default function AdminMediaLibrary() {
   const [mediaList, setMediaList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -13,22 +11,16 @@ export default function AdminMediaLibrary() {
   const [total, setTotal] = useState(0);
   const [selectedItem, setSelectedItem] = useState(null);
   const [uploading, setUploading] = useState(false);
-
   const limit = 24;
-
   const fetchMedia = () => {
     setLoading(true);
-    fetchJson(`${API}/media?search=${encodeURIComponent(searchTerm)}&page=${page}&limit=${limit}`)
-      .then(resp => {
-        setMediaList(resp?.data || []);
-        setTotal(resp?.total || 0);
-      })
-      .catch(err => {
-        toast.error('Gagal memuat media library: ' + err.message);
-      })
-      .finally(() => setLoading(false));
+    fetchJson(`${API}/media?search=${encodeURIComponent(searchTerm)}&page=${page}&limit=${limit}`).then(resp => {
+      setMediaList(resp?.data || []);
+      setTotal(resp?.total || 0);
+    }).catch(err => {
+      toast.error('Gagal memuat media library: ' + err.message);
+    }).finally(() => setLoading(false));
   };
-
   useEffect(() => {
     fetchMedia();
   }, [page, searchTerm]);
@@ -37,24 +29,19 @@ export default function AdminMediaLibrary() {
   useEffect(() => {
     setPage(1);
   }, [searchTerm]);
-
-  const handleUpload = async (e) => {
+  const handleUpload = async e => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-
     setUploading(true);
     let successCount = 0;
-
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (file.size > 50 * 1024 * 1024) {
         toast.error(`Berkas ${file.name} melebihi batas ukuran 50MB`);
         continue;
       }
-
       const formData = new FormData();
       formData.append('image', file);
-
       try {
         const resp = await fetch(`${API}/media/upload`, {
           method: 'POST',
@@ -64,10 +51,8 @@ export default function AdminMediaLibrary() {
           },
           body: formData
         });
-
         if (!resp.ok) throw new Error(`HTTP Error ${resp.status}`);
         const responseData = await resp.json();
-        
         if (responseData?.data?.url) {
           successCount++;
         }
@@ -75,36 +60,31 @@ export default function AdminMediaLibrary() {
         toast.error(`Gagal upload ${file.name}: ${err.message}`);
       }
     }
-
     if (successCount > 0) {
       toast.success(`${successCount} berkas media berhasil ditambahkan`);
       fetchMedia();
     }
     setUploading(false);
   };
-
-  const handleDelete = (item, e) => {
+  const handleDelete = async (item, e) => {
     if (e) e.stopPropagation();
-    if (!window.confirm(`Hapus berkas "${item.filename}" secara permanen? Tindakan ini tidak dapat dibatalkan.`)) return;
-
-    fetchJson(`${API}/media/delete?id=${item.id}`, { method: 'DELETE' })
-      .then(() => {
-        toast.success('Media berhasil dihapus dari server');
-        if (selectedItem?.id === item.id) {
-          setSelectedItem(null);
-        }
-        fetchMedia();
-      })
-      .catch(err => {
-        toast.error('Gagal menghapus media: ' + err.message);
-      });
+    if (!(await window.appConfirm(`Hapus berkas "${item.filename}" secara permanen? Tindakan ini tidak dapat dibatalkan.`))) return;
+    fetchJson(`${API}/media/delete?id=${item.id}`, {
+      method: 'DELETE'
+    }).then(() => {
+      toast.success('Media berhasil dihapus dari server');
+      if (selectedItem?.id === item.id) {
+        setSelectedItem(null);
+      }
+      fetchMedia();
+    }).catch(err => {
+      toast.error('Gagal menghapus media: ' + err.message);
+    });
   };
-
-  const handleCopyUrl = (url) => {
+  const handleCopyUrl = url => {
     navigator.clipboard.writeText(window.location.origin + url);
     toast.success('URL berkas berhasil disalin!');
   };
-
   const totalPages = Math.ceil(total / limit);
 
   // Format bytes helper
@@ -116,9 +96,12 @@ export default function AdminMediaLibrary() {
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
   };
-
-  return (
-    <div style={{ ...A.page, maxWidth: 1400, margin: '0 auto', paddingBottom: 60 }} className="fade-in">
+  return <div style={{
+    ...A.page,
+    maxWidth: 1400,
+    margin: '0 auto',
+    paddingBottom: 60
+  }} className="fade-in">
       <style>{`
         .media-manager-grid {
           display: grid;
@@ -256,220 +239,243 @@ export default function AdminMediaLibrary() {
         }
       `}</style>
 
-      <PageHeader 
-        title="MEDIA LIBRARY" 
-        subtitle="Kelola aset multimedia, pustaka gambar, dan dokumen statis website Anda secara terpusat"
-      >
-        <div style={{ display: 'flex', gap: 10 }}>
+      <PageHeader title="MEDIA LIBRARY" subtitle="Kelola aset multimedia, pustaka gambar, dan dokumen statis website Anda secara terpusat">
+        <div style={{
+        display: 'flex',
+        gap: 10
+      }}>
           <label style={A.btnPrimary}>
-            {uploading ? (
-              <>
+            {uploading ? <>
                 <i className="bx bx-loader-alt bx-spin" /> Mengunggah...
-              </>
-            ) : (
-              <>
+              </> : <>
                 <i className="bx bx-cloud-upload" /> Unggah Media
-              </>
-            )}
-            <input 
-              type="file" 
-              multiple 
-              accept="image/*,video/*" 
-              style={{ display: 'none' }} 
-              onChange={handleUpload} 
-              disabled={uploading} 
-            />
+              </>}
+            <input type="file" multiple accept="image/*,video/*" style={{
+            display: 'none'
+          }} onChange={handleUpload} disabled={uploading} />
           </label>
         </div>
       </PageHeader>
 
-      <div style={{ marginTop: 24 }} className="media-manager-grid">
+      <div style={{
+      marginTop: 24
+    }} className="media-manager-grid">
         
         {/* Main Content Area */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <TablePanel
-            loading={loading}
-            toolbar={(
-              <div style={{ ...A.searchWrap, width: '100%', maxWidth: 360 }}>
+        <div style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 20
+      }}>
+          <TablePanel loading={loading} toolbar={<div style={{
+          ...A.searchWrap,
+          width: '100%',
+          maxWidth: 360
+        }}>
                 <i className="bx bx-search" style={A.searchIcon} />
-                <input 
-                  style={{ ...A.searchInput, width: '100%' }}
-                  type="text"
-                  placeholder="Cari berdasarkan nama berkas..."
-                  value={searchTerm}
-                  onChange={e => setSearchTerm(e.target.value)}
-                />
-              </div>
-            )}
-          >
-            <div style={{ padding: 24 }}>
-              {mediaList.length === 0 ? (
-                <div style={{ ...A.empty }}>
-                  <i className="bx bx-image-alt" style={{ fontSize: 64, color: '#cbd5e1', marginBottom: 12 }} />
-                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Pustaka Media Masih Kosong</h3>
-                  <p style={{ margin: '4px 0 0 0', fontSize: 13, color: '#94a3b8' }}>
+                <input style={{
+            ...A.searchInput,
+            width: '100%'
+          }} type="text" placeholder="Cari berdasarkan nama berkas..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+              </div>}>
+            <div style={{
+            padding: 24
+          }}>
+              {mediaList.length === 0 ? <div style={{
+              ...A.empty
+            }}>
+                  <i className="bx bx-image-alt" style={{
+                fontSize: 64,
+                color: '#cbd5e1',
+                marginBottom: 12
+              }} />
+                  <h3 style={{
+                margin: 0,
+                fontSize: 16,
+                fontWeight: 800
+              }}>Pustaka Media Masih Kosong</h3>
+                  <p style={{
+                margin: '4px 0 0 0',
+                fontSize: 13,
+                color: '#94a3b8'
+              }}>
                     Mulailah mengunggah gambar produk, banner, atau aset gambar lainnya ke server.
                   </p>
-                </div>
-              ) : (
-                <div className="media-library-grid">
+                </div> : <div className="media-library-grid">
                   {mediaList.map(item => {
-                    const isSelected = selectedItem?.id === item.id;
-                    return (
-                      <div 
-                        key={item.id}
-                        className={`media-card ${isSelected ? 'selected' : ''}`}
-                        onClick={() => setSelectedItem(item)}
-                      >
-                        {item.mime_type?.startsWith('video/') || item.url?.endsWith('.mp4') || item.url?.endsWith('.webm') || item.url?.endsWith('.mov') ? (
-                          <video 
-                            className="media-card-img" 
-                            src={formatImage(item.url)} 
-                            muted 
-                            playsInline
-                            style={{ objectFit: 'cover', width: '100%', height: '100%' }}
-                          />
-                        ) : (
-                          <img 
-                            className="media-card-img" 
-                            src={formatImage(item.url)} 
-                            alt={item.filename} 
-                            loading="lazy"
-                          />
-                        )}
-                        {isSelected && (
-                          <div className="media-card-badge">
+                const isSelected = selectedItem?.id === item.id;
+                return <div key={item.id} className={`media-card ${isSelected ? 'selected' : ''}`} onClick={() => setSelectedItem(item)}>
+                        {item.mime_type?.startsWith('video/') || item.url?.endsWith('.mp4') || item.url?.endsWith('.webm') || item.url?.endsWith('.mov') ? <video className="media-card-img" src={formatImage(item.url)} muted playsInline style={{
+                    objectFit: 'cover',
+                    width: '100%',
+                    height: '100%'
+                  }} /> : <img className="media-card-img" src={formatImage(item.url)} alt={item.filename} loading="lazy" />}
+                        {isSelected && <div className="media-card-badge">
                             <i className="bx bx-check" />
-                          </div>
-                        )}
-                        <button 
-                          className="media-card-trash"
-                          title="Hapus Permanen"
-                          onClick={(e) => handleDelete(item, e)}
-                        >
+                          </div>}
+                        <button className="media-card-trash" title="Hapus Permanen" onClick={e => handleDelete(item, e)}>
                           <i className="bx bx-trash" />
                         </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                      </div>;
+              })}
+                </div>}
 
               {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="media-pagination-container">
-                  <button 
-                    className="media-page-btn" 
-                    disabled={page === 1}
-                    onClick={() => setPage(page - 1)}
-                  >
+              {totalPages > 1 && <div className="media-pagination-container">
+                  <button className="media-page-btn" disabled={page === 1} onClick={() => setPage(page - 1)}>
                     <i className="bx bx-chevron-left" />
                   </button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                    <button 
-                      key={p} 
-                      className={`media-page-btn ${page === p ? 'active' : ''}`}
-                      onClick={() => setPage(p)}
-                    >
+                  {Array.from({
+                length: totalPages
+              }, (_, i) => i + 1).map(p => <button key={p} className={`media-page-btn ${page === p ? 'active' : ''}`} onClick={() => setPage(p)}>
                       {p}
-                    </button>
-                  ))}
-                  <button 
-                    className="media-page-btn" 
-                    disabled={page === totalPages}
-                    onClick={() => setPage(page + 1)}
-                  >
+                    </button>)}
+                  <button className="media-page-btn" disabled={page === totalPages} onClick={() => setPage(page + 1)}>
                     <i className="bx bx-chevron-right" />
                   </button>
-                </div>
-              )}
+                </div>}
             </div>
           </TablePanel>
         </div>
 
         {/* Sidebar Info Section */}
         <div className="media-sidebar-panel">
-          {selectedItem ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div style={{ fontSize: 14, fontWeight: 900, color: '#0f172a', borderBottom: '2px solid #f1f5f9', paddingBottom: 12 }}>
+          {selectedItem ? <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 20
+        }}>
+              <div style={{
+            fontSize: 14,
+            fontWeight: 900,
+            color: '#0f172a',
+            borderBottom: '2px solid #f1f5f9',
+            paddingBottom: 12
+          }}>
                 INFORMASI BERKAS
               </div>
-              <div style={{ aspectRatio: '1.4', background: '#f8fafc', borderRadius: 16, border: '1px solid #e2e8f0', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {selectedItem.mime_type?.startsWith('video/') || selectedItem.url?.endsWith('.mp4') || selectedItem.url?.endsWith('.webm') || selectedItem.url?.endsWith('.mov') ? (
-                  <video 
-                    style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
-                    src={formatImage(selectedItem.url)} 
-                    controls
-                    playsInline
-                  />
-                ) : (
-                  <img 
-                    style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
-                    src={formatImage(selectedItem.url)} 
-                    alt={selectedItem.filename}
-                  />
-                )}
+              <div style={{
+            aspectRatio: '1.4',
+            background: '#f8fafc',
+            borderRadius: 16,
+            border: '1px solid #e2e8f0',
+            overflow: 'hidden',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}>
+                {selectedItem.mime_type?.startsWith('video/') || selectedItem.url?.endsWith('.mp4') || selectedItem.url?.endsWith('.webm') || selectedItem.url?.endsWith('.mov') ? <video style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain'
+            }} src={formatImage(selectedItem.url)} controls playsInline /> : <img style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain'
+            }} src={formatImage(selectedItem.url)} alt={selectedItem.filename} />}
               </div>
               
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14
+          }}>
                 <div>
                   <FieldLabel>Nama File</FieldLabel>
-                  <div style={{ fontSize: 13, fontWeight: 800, color: '#334155', wordBreak: 'break-all' }}>
+                  <div style={{
+                fontSize: 13,
+                fontWeight: 800,
+                color: '#334155',
+                wordBreak: 'break-all'
+              }}>
                     {selectedItem.filename}
                   </div>
                 </div>
                 
                 <div>
                   <FieldLabel>Ukuran Berkas</FieldLabel>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#64748b' }}>
+                  <div style={{
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: '#64748b'
+              }}>
                     {formatBytes(selectedItem.size)}
                   </div>
                 </div>
 
                 <div>
                   <FieldLabel>Tipe MIME</FieldLabel>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>
+                  <div style={{
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: '#64748b',
+                textTransform: 'uppercase'
+              }}>
                     {selectedItem.mime_type}
                   </div>
                 </div>
 
                 <div>
                   <FieldLabel>Tanggal Unggah</FieldLabel>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#64748b' }}>
+                  <div style={{
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: '#64748b'
+              }}>
                     {new Date(selectedItem.created_at).toLocaleString('id-ID', {
-                      day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                    })}
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-                <button 
-                  style={{ ...A.btnGhost, width: '100%', justifyContent: 'center', padding: '10px 14px' }}
-                  onClick={() => handleCopyUrl(selectedItem.url)}
-                >
+              <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            marginTop: 10
+          }}>
+                <button style={{
+              ...A.btnGhost,
+              width: '100%',
+              justifyContent: 'center',
+              padding: '10px 14px'
+            }} onClick={() => handleCopyUrl(selectedItem.url)}>
                   <i className="bx bx-copy" /> Salin URL Berkas
                 </button>
-                <button 
-                  style={{ ...A.btnGhost, width: '100%', justifyContent: 'center', padding: '10px 14px', borderColor: '#ef4444', color: '#ef4444', background: '#fff' }}
-                  onClick={() => handleDelete(selectedItem)}
-                >
+                <button style={{
+              ...A.btnGhost,
+              width: '100%',
+              justifyContent: 'center',
+              padding: '10px 14px',
+              borderColor: '#ef4444',
+              color: '#ef4444',
+              background: '#fff'
+            }} onClick={() => handleDelete(selectedItem)}>
                   <i className="bx bx-trash" /> Hapus Permanen
                 </button>
               </div>
-            </div>
-          ) : (
-            <div className="media-sidebar-placeholder">
-              <i className="bx bx-info-circle" style={{ fontSize: 36, color: '#cbd5e1' }} />
-              <div style={{ fontWeight: 800, color: '#475569' }}>Pilih Aset Media</div>
-              <div style={{ lineHeight: 1.5 }}>
+            </div> : <div className="media-sidebar-placeholder">
+              <i className="bx bx-info-circle" style={{
+            fontSize: 36,
+            color: '#cbd5e1'
+          }} />
+              <div style={{
+            fontWeight: 800,
+            color: '#475569'
+          }}>Pilih Aset Media</div>
+              <div style={{
+            lineHeight: 1.5
+          }}>
                 Klik salah satu berkas media di pustaka untuk melihat informasi rincian metadata, menyalin tautan gambar, atau menghapusnya.
               </div>
-            </div>
-          )}
+            </div>}
         </div>
 
       </div>
-    </div>
-  );
+    </div>;
 }

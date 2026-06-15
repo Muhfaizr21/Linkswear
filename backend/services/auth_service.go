@@ -202,6 +202,8 @@ func (s *AuthService) GetExtraIDs(userID, role string) (string, string) {
 	if role == "merchant" || role == "superadmin" {
 		if m, err := s.Repo.GetMerchantByID(userID); err == nil {
 			mID = m.ID
+		} else if role == "superadmin" {
+			mID = models.PusatID
 		}
 	}
 	return mID, aID

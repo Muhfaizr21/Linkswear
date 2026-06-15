@@ -154,14 +154,15 @@ func (s *AffiliateService) TriggerTierUpgrade(affiliateMemberID string) error {
 		Where("affiliate_id = ? AND status IN ?", affiliateMemberID, []string{"approved", "paid"}).
 		Select("COALESCE(SUM(amount), 0)").Scan(&totalApproved)
 
-	// 2. Hitung 'Mitra Aktif' (Total Joined - Seluruh Jaringan)
+	// 2. Hitung 'Mitra Aktif' (Hanya yang status active)
 	var totalJoined int64
 	s.DB.Raw(`
 		WITH RECURSIVE subordinates AS (
-			SELECT id FROM affiliate_members WHERE upline_id = ?
+			SELECT id FROM affiliate_members WHERE upline_id = ? AND status = 'active'
 			UNION ALL
 			SELECT a.id FROM affiliate_members a
 			INNER JOIN subordinates s ON a.upline_id = s.id
+			WHERE a.status = 'active'
 		)
 		SELECT COUNT(*) FROM subordinates
 	`, affiliateMemberID).Scan(&totalJoined)
@@ -193,10 +194,14 @@ func (s *AffiliateService) TriggerTierUpgrade(affiliateMemberID string) error {
 			Select("COALESCE(SUM(subtotal), 0)").Scan(&teamMonthlyTurnover)
 	}
 
-	// Sync ke DB
+	if affiliate.Tier == nil {
+		return nil
+	}
+
+	// [Bug Fix #6] Update stats AFTER tier nil check
 	s.DB.Model(&affiliate).Updates(map[string]interface{}{
 		"total_earned":           totalApproved,
-		"active_mitra_count":     int(totalJoined), // Display as 'Mitra Aktif' in UI
+		"active_mitra_count":     int(totalJoined),
 		"team_monthly_turnover":  teamMonthlyTurnover,
 	})
 
@@ -256,10 +261,6 @@ func (s *AffiliateService) TriggerTierUpgrade(affiliateMemberID string) error {
 					"/merchant")
 			}
 		}
-	}
-
-	if affiliate.Tier == nil {
-		return nil
 	}
 
 	// Cari tier berikutnya (Level > current level)
